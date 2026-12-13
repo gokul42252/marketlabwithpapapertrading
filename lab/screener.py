@@ -19,6 +19,7 @@ from sm import feed as SM_FEED
 from sm import market as M
 from sx import live as SX_LIVE
 from . import angel as AN
+from . import audit as AUDIT
 from . import bars as B
 from . import features as F
 from . import strategies as ST
@@ -810,6 +811,11 @@ def scan_once(log=None):
             _STATE["scanned_1d"] = n1d
             _STATE["scanned_intraday"] = n5m
         _save_saved()
+        try:
+            AUDIT.save_snapshot(merged)
+        except Exception as e:
+            if log:
+                log(f"audit snapshot error: {e}")
         if had_prior and added_buys:
             _notify_whatsapp_buys(added_buys, merged, log=log)
         if log:
@@ -1136,6 +1142,116 @@ def _notify_whatsapp_buys(added_buys, all_signals, log=None):
         if log:
             log(f"whatsapp error: {e}")
     _save_wa(cfg)
+
+
+# ----------------------------------------------------------------------------- Direct AI API (Gemini / OpenAI)
+AI_CFG = M.DATA / "ai_settings.json"
+
+
+def _load_ai():
+    default = {"provider": "gemini", "model": "gemini-3.5-flash-lite", "gemini_key": ""}
+    if AI_CFG.exists():
+        try:
+            d = json.loads(AI_CFG.read_text(encoding="utf-8"))
+            if isinstance(d, dict):
+                default.update(d)
+        except Exception:
+            pass
+    return default
+
+
+def _save_ai(cfg):
+    try:
+        AI_CFG.parent.mkdir(parents=True, exist_ok=True)
+        AI_CFG.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+
+
+def get_ai_status():
+    cfg = _load_ai()
+    return {
+        "provider": "gemini",
+        "model": cfg.get("model", "gemini-3.5-flash-lite"),
+        "has_gemini_key": bool(cfg.get("gemini_key")),
+    }
+
+
+def save_ai_settings(body):
+    cfg = _load_ai()
+    cfg["provider"] = "gemini"
+    if body.get("model"):
+        cfg["model"] = str(body["model"]).strip()
+    if body.get("gemini_key"):
+        cfg["gemini_key"] = str(body["gemini_key"]).strip()
+    _save_ai(cfg)
+    return {"ok": True, **get_ai_status()}
+
+
+def analyze_ai(body):
+    cfg = _load_ai()
+    model = str(body.get("model") or cfg.get("model") or "gemini-3.5-flash-lite").strip()
+    key = cfg.get("gemini_key")
+    if not key:
+        return {"ok": False, "needs_key": True, "provider": "gemini", "error": "No Gemini API key configured yet."}
+
+    sym = str(body.get("sym") or "").upper().strip()
+    if not sym:
+        raise ValueError("Symbol is required.")
+
+    # Enrich with local company research if available
+    res_block = ""
+    try:
+        from . import research as RS
+        r = RS.report(sym, fresh=False)
+        if isinstance(r, dict) and not r.get("error"):
+            sw = r.get("swot") or {}
+            tech = r.get("tech") or {}
+            res_block = (
+                f"\nCompany Fundamentals:\n"
+                f"Name: {r.get('name') or sym} | Sector: {r.get('sector') or '-'} | Industry: {r.get('industry') or '-'}\n"
+                f"Fundamental Score: {r.get('total') or '-'}/100 ({r.get('grade') or '-'}) | MCap: ₹{r.get('mcap_cr') or '-'} cr | P/E: {r.get('pe') or '-'} (Sector: {r.get('sector_pe') or '-'})\n"
+                f"52W Range: ₹{r.get('low52') or '-'} – ₹{r.get('high52') or '-'} | Delivery %: {r.get('delivery') or '-'}% | 1Y Return: {tech.get('ret1y') or '-'}%\n"
+                f"Strengths: {'; '.join((sw.get('Strengths') or [])[:3]) or '-'}\n"
+                f"Weaknesses: {'; '.join((sw.get('Weaknesses') or [])[:3]) or '-'}\n"
+            )
+    except Exception:
+        pass
+
+    prompt = (
+        f"You are an expert NSE equity & intraday technical analyst. Analyze this BUY setup from my Top 10 Combo Screener:\n\n"
+        f"Symbol: {sym} | Rank: #{body.get('rank') or '-'} (Score: {body.get('score') or '-'} pt)\n"
+        f"Timeframes: {body.get('tfs') or body.get('tf') or '-'}\n"
+        f"Triggered Strategies: {body.get('strategies') or body.get('strategy') or '-'}\n"
+        f"LTP: ₹{body.get('ltp')} | Entry: ₹{body.get('entry')} | Stop Loss: ₹{body.get('stop')} | Target: ₹{body.get('target')}\n"
+        f"RSI(14): {body.get('rsi')} | RVOL: {body.get('rvol')}x | Day Chg: {body.get('chg_pct')}%\n"
+        f"Projected Best Entry Window (60d): {body.get('best_time') or 'N/A'}\n"
+        f"{res_block}\n"
+        f"Respond concisely with these exact 4 sections:\n"
+        f"1. **Verdict & Conviction:** BUY / WAIT / SKIP and Conviction Score (1-10)\n"
+        f"2. **Bullish Confluence:** Why the strategies, volume, and fundamentals align\n"
+        f"3. **Trap / Risk Warnings:** Any red flags (RSI stretch, low RVOL, overhead resistance, sector/news risk)\n"
+        f"4. **Execution Plan:** Exact entry trigger, strict stop-loss invalidation, and whether to wait for the Best Entry window"
+    )
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{urllib.parse.quote(model)}:generateContent?key={urllib.parse.quote(key)}"
+    payload = {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0.3}}
+    req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"),
+                                 headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        text = data["candidates"][0]["content"]["parts"][0]["text"]
+        return {"ok": True, "provider": "gemini", "model": model, "analysis": text}
+    except urllib.error.HTTPError as e:
+        err_body = e.read().decode("utf-8", "ignore")
+        raise ValueError(f"Gemini API HTTP {e.code}: {err_body[:180]}")
+
+
+def audit_snapshot_now():
+    with _LOCK:
+        sigs = list(_STATE["signals"])
+    return AUDIT.save_snapshot(sigs, force=True)
 
 
 def run(log=print):

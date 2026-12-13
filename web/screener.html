@@ -19,7 +19,7 @@ html,body{margin:0;padding:14px 22px 32px;font:13px/1.45 Roboto,ui-sans-serif,sy
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:11px 14px}
 .kpi .l{font:700 10.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
-.kpi .v{font:800 21px "JetBrains Mono",monospace;margin-top:3px}
+.kpi .v{font:800 21px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;margin-top:3px}
 .kpi.buy .v{color:var(--buy)}
 .kpi.sell .v{color:var(--sell)}
 .bar{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:10px 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
@@ -34,7 +34,7 @@ select,input[type=text]{font:12.5px Roboto,ui-sans-serif,system-ui,-apple-system
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;background:#f8fafc;cursor:pointer}
 .chip:hover{filter:brightness(.97)}
-.chip b{font-family:"JetBrains Mono",monospace}
+.chip b{font-family:Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif}
 .chip.BUY{border-color:#86efac;background:#f0fdf4}
 .chip.SELL{border-color:#fca5a5;background:#fef2f2}
 .catbox{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:14px;margin-bottom:14px;display:none}
@@ -54,10 +54,10 @@ table{width:100%;border-collapse:collapse;font-size:12px}
 th{position:sticky;top:0;background:#f8fafc;color:var(--mut);font:700 10.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:8px 9px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:2}
 td{padding:7px 9px;border-bottom:1px solid #f1f5f9;white-space:nowrap}
 tr:hover td{background:#f8fafc}
-.symbtn{border:0;background:none;padding:0;font:700 12.5px "JetBrains Mono",monospace;color:var(--acc);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.symbtn{border:0;background:none;padding:0;font:700 12.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;color:var(--acc);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .pinbtn{border:0;background:none;cursor:pointer;font-size:14px;padding:0 3px;color:#cbd5e1}
 .pinbtn.on{color:#f59e0b}
-.mono{font-family:"JetBrains Mono",monospace}
+.mono{font-family:Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums}
 .bdg{display:inline-block;font:700 10px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;padding:2px 6px;border-radius:5px;background:#e2e8f0;color:#334155}
 .bdg.tf{background:var(--acc-bg);color:#1d4ed8}
 .bdg.cat{background:#f1f5f9;color:#475569}
@@ -68,7 +68,7 @@ tr:hover td{background:#f8fafc}
 .neg{color:var(--sell);font-weight:600}
 .empty{padding:28px;text-align:center;color:var(--mut)}
 .tcell{display:flex;gap:4px;align-items:center}
-.qinp{width:50px;padding:2px 5px;font:11px "JetBrains Mono",monospace;border:1px solid #cbd5e1;border-radius:5px;background:#fff;color:var(--ink)}
+.qinp{width:50px;padding:2px 5px;font:11px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;border:1px solid #cbd5e1;border-radius:5px;background:#fff;color:var(--ink)}
 .tbtn{border:1px solid;border-radius:5px;padding:2px 7px;font:700 11px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;cursor:pointer}
 .tbtn.buy{background:#dcfce7;border-color:#86efac;color:#15803d}
 .tbtn.sell{background:#fee2e2;border-color:#fca5a5;color:#b91c1c}
@@ -88,7 +88,7 @@ tr:hover td{background:#f8fafc}
 .res-card h4{margin:0 0 6px;font:700 11px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
 .res-kv{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .res-kv div span{display:block;color:var(--mut);font-size:11px}
-.res-kv div b{font-family:"JetBrains Mono",monospace;font-size:12.5px}
+.res-kv div b{font-family:Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;font-size:12.5px}
 .res-sw{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 @media (max-width:720px){.res-sw{grid-template-columns:1fr}}
 .res-sw ul{margin:4px 0 0;padding-left:16px}
@@ -103,7 +103,7 @@ tr[data-open]{cursor:pointer}
 #wmod .mx{border:0;background:none;font-size:22px;cursor:pointer;color:var(--mut);padding:2px 8px}
 #wmod .mbody{padding:16px;display:flex;flex-direction:column;gap:10px}
 #wmod label{display:block;font:600 12px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;margin-bottom:3px}
-#wmod input[type=text],#wmod input[type=password],#wmod select{width:100%;box-sizing:border-box;font:13px "JetBrains Mono",monospace;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px}
+#wmod input[type=text],#wmod input[type=password],#wmod select{width:100%;box-sizing:border-box;font:13px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px}
 #wmod .steps{background:#f8fafc;border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:12px;color:#334155}
 #wmod .steps ol{margin:4px 0 0;padding-left:18px}
 #wmod .wmsg{font-size:12px;border-radius:8px;padding:8px 10px;display:none}
@@ -123,13 +123,29 @@ tr[data-open]{cursor:pointer}
 #omod .obody{padding:15px 16px;display:flex;flex-direction:column;gap:11px}
 #omod .ogrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #omod label{display:block;font:600 11.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;color:var(--mut);margin-bottom:3px}
-#omod input[type=number],#omod select{width:100%;box-sizing:border-box;font:600 13px "JetBrains Mono",monospace;border:1px solid #cbd5e1;border-radius:7px;padding:7px 9px}
+#omod input[type=number],#omod select{width:100%;box-sizing:border-box;font:600 13px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;border:1px solid #cbd5e1;border-radius:7px;padding:7px 9px}
 #omod .ofoot{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;background:#f8fafc;border-top:1px solid var(--line);gap:10px}
-#omod .oval{font:700 12.5px "JetBrains Mono",monospace;color:var(--ink)}
+#omod .oval{font:700 12.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;color:var(--ink)}
 #omod .obtn{border:0;border-radius:8px;padding:8px 16px;font:700 13px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;color:#fff;background:#3F5BD9;cursor:pointer}
 #omod.sell .obtn{background:#D64D4D}
 #omod .omsg{font-size:12px;color:#b91c1c;display:none}
 #omod .omsg.on{display:block}
+/* AI Analysis API modal */
+#aimod{position:fixed;inset:0;z-index:330;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.55);padding:16px}
+#aimod.on{display:flex}
+#aimod .mbox{width:min(680px,100%);max-height:90vh;display:flex;flex-direction:column;background:#fff;border-radius:12px;box-shadow:0 30px 80px -25px rgba(0,0,0,.55);overflow:hidden}
+#aimod .mhd{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--acc-bg);color:var(--acc)}
+#aimod .mhd h3{margin:0;font:800 15px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;flex:1}
+#aimod .mx{border:0;background:none;font-size:22px;cursor:pointer;color:var(--mut);padding:2px 8px}
+#aimod .mbody{padding:14px 16px;display:flex;flex-direction:column;gap:10px;overflow-y:auto}
+#aimod .ai-out{background:#F5F7FA;border:1px solid var(--line);border-radius:9px;padding:12px 14px;font:13px/1.55 Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;color:var(--ink);white-space:pre-wrap;min-height:140px}
+#aimod .ai-cfg{display:none;background:#F5F7FA;border:1px solid var(--line);border-radius:9px;padding:12px 14px;gap:9px;flex-direction:column}
+#aimod .ai-cfg.on{display:flex}
+#aimod .ai-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#aimod label{display:block;font:600 11.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;color:var(--mut);margin-bottom:3px}
+#aimod input,#aimod select{width:100%;box-sizing:border-box;font:12.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;border:1px solid #cbd5e1;border-radius:7px;padding:7px 9px;background:#fff;color:var(--ink)}
+#aimod .ofoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 16px;background:#F5F7FA;border-top:1px solid var(--line)}
+#aimod .acts{display:flex;gap:8px;flex-wrap:wrap}
 /* Market closed dialog */
 #mclosed{position:fixed;inset:0;z-index:340;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.55);padding:16px}
 #mclosed.on{display:flex}
@@ -139,6 +155,18 @@ tr[data-open]{cursor:pointer}
 #mclosed .mx{border:0;background:none;font-size:22px;cursor:pointer;color:var(--mut);padding:2px 8px}
 #mclosed .mbody{padding:16px;font-size:13.5px;color:#334155;line-height:1.5}
 #mclosed .ofoot{display:flex;justify-content:flex-end;padding:10px 16px;background:#f8fafc;border-top:1px solid var(--line)}
+/* EOD Audit Report modal */
+#audmod{position:fixed;inset:0;z-index:335;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.55);padding:16px}
+#audmod.on{display:flex}
+#audmod .mbox{width:min(1040px,100%);max-height:90vh;display:flex;flex-direction:column;background:#fff;border-radius:12px;box-shadow:0 30px 80px -25px rgba(0,0,0,.55);overflow:hidden}
+#audmod .mhd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);background:#F5F7FA}
+#audmod .mhd h3{margin:0;font:800 15px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;flex:1}
+#audmod .mx{border:0;background:none;font-size:22px;cursor:pointer;color:var(--mut);padding:2px 8px}
+#audmod .mbody{padding:14px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+#audmod .akpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+#audmod .akpi{background:#F5F7FA;border:1px solid var(--line);border-radius:9px;padding:9px 12px}
+#audmod .akpi .l{font:700 10px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;text-transform:uppercase;color:var(--mut)}
+#audmod .akpi .v{font:800 18px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;margin-top:2px;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -149,6 +177,7 @@ tr[data-open]{cursor:pointer}
       <div class="sub" id="meta">Scanning 5m, 15m &amp; 1d across NSE stocks — automatically logs new BUY &amp; SELL setups.</div>
     </div>
     <div class="acts">
+      <button class="btn" id="btn-eod" type="button">EOD Report</button>
       <button class="btn" id="btn-wa" type="button">WhatsApp: OFF</button>
       <button class="btn" id="btn-alert" type="button">Alerts: OFF</button>
       <button class="btn" id="btn-csv" type="button">Export CSV</button>
@@ -208,7 +237,7 @@ tr[data-open]{cursor:pointer}
       <div class="ph"><span>BUY LIST (Long Trades)</span><span id="buy-cnt">0</span></div>
       <div class="tblwrap">
         <table>
-          <thead><tr><th></th><th>Symbol</th><th>Paper Trade</th><th>TF</th><th>Strategy</th><th>Status</th><th>LTP</th><th>Entry</th><th>Stop</th><th>Target</th><th>RSI</th><th>RVOL</th><th>Chg%</th><th>Best Entry</th></tr></thead>
+          <thead><tr><th></th><th>Symbol</th><th id="buy-ai-th" style="display:none">AI</th><th>Paper Trade</th><th>TF</th><th>Strategy</th><th>Status</th><th>LTP</th><th>Entry</th><th>Stop</th><th>Target</th><th>RSI</th><th>RVOL</th><th>Chg%</th><th>Best Entry</th></tr></thead>
           <tbody id="tb-buy"><tr><td colspan="14" class="empty">Waiting for initial scan…</td></tr></tbody>
         </table>
       </div>
@@ -219,6 +248,57 @@ tr[data-open]{cursor:pointer}
         <table>
           <thead><tr><th></th><th>Symbol</th><th>Paper Trade</th><th>TF</th><th>Strategy</th><th>Status</th><th>LTP</th><th>Entry</th><th>Stop</th><th>Target</th><th>RSI</th><th>RVOL</th><th>Chg%</th><th>Best Entry</th></tr></thead>
           <tbody id="tb-sell"><tr><td colspan="14" class="empty">Waiting for initial scan…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="aimod" role="dialog" aria-modal="true">
+  <div class="mbox">
+    <div class="mhd">
+      <h3 id="ai-title">AI Analysis</h3>
+      <button class="btn" id="ai-cfg-btn" type="button" style="padding:4px 10px;font-size:12px">API Settings</button>
+      <button class="mx" id="ai-close" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="mbody">
+      <div class="ai-cfg" id="ai-cfg">
+        <div class="sub">Connect via Gemini API (saved locally in <code>data/ai_settings.json</code>). Get a free <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Gemini API key</a>.</div>
+        <div><label>Model</label><select id="ai-model"><option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast Free)</option><option value="gemini-3.5-flash">gemini-3.5-flash</option><option value="gemini-flash-latest">gemini-flash-latest</option><option value="gemini-pro-latest">gemini-pro-latest</option></select></div>
+        <div><label>Gemini API Key</label><input id="ai-key" type="password" placeholder="Paste Gemini API key (kept private on your PC)"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn p" id="ai-save" type="button">Save &amp; Analyze</button></div>
+      </div>
+      <div class="ai-out" id="ai-out">Ready.</div>
+    </div>
+    <div class="ofoot">
+      <span class="sub" id="ai-stat">Ready</span>
+      <div class="acts">
+        <button class="btn p" id="ai-rerun" type="button">Re-Analyze</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="audmod" role="dialog" aria-modal="true">
+  <div class="mbox">
+    <div class="mhd">
+      <h3>30-Min Screener DB &amp; EOD Target Report</h3>
+      <select id="aud-date" style="font:600 12.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;border:1px solid #cbd5e1;border-radius:7px;padding:5px 8px"></select>
+      <button class="btn" id="aud-snap" type="button">Save Snapshot Now</button>
+      <button class="mx" id="aud-close" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="mbody">
+      <div class="akpis">
+        <div class="akpi"><div class="l">30m Snapshots</div><div class="v" id="ak-snaps">0</div></div>
+        <div class="akpi"><div class="l">Signals Logged</div><div class="v" id="ak-tot">0</div></div>
+        <div class="akpi"><div class="l">Target Achieved</div><div class="v pos" id="ak-win">0</div></div>
+        <div class="akpi"><div class="l">Stop Hit</div><div class="v neg" id="ak-loss">0</div></div>
+        <div class="akpi"><div class="l">EOD Accuracy</div><div class="v" id="ak-wr">—</div></div>
+      </div>
+      <div class="tblwrap" style="max-height:420px;border:1px solid var(--line);border-radius:9px">
+        <table>
+          <thead><tr><th>Snap Time</th><th>Symbol</th><th>Side</th><th>TF</th><th>Strategy</th><th>Entry</th><th>Target</th><th>Stop</th><th>Outcome</th><th>Hit Time</th><th>Exit / EOD</th></tr></thead>
+          <tbody id="aud-tb"><tr><td colspan="11" class="empty">Loading report…</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -372,6 +452,10 @@ tr[data-open]{cursor:pointer}
   try { pins = new Set(JSON.parse(localStorage.getItem("ml-screener-pins") || "[]")); } catch (e) {}
   const savePins = () => { try { localStorage.setItem("ml-screener-pins", JSON.stringify([...pins])); } catch (e) {} };
 
+  let aiVerdicts = {};
+  try { aiVerdicts = JSON.parse(localStorage.getItem("ml-screener-ai") || "{}"); } catch (e) {}
+  const saveAiVerdicts = () => { try { localStorage.setItem("ml-screener-ai", JSON.stringify(aiVerdicts)); } catch (e) {} };
+
   const state = {
     tf: "15m", cat: "ALL", strat: "ALL", fno: false, pinnedOnly: false,
     q: "", catOpen: false, catalogLoaded: false, alerts: false,
@@ -406,11 +490,13 @@ tr[data-open]{cursor:pointer}
 
   function renderRows(tbody, list, side) {
     const rows = filterPins(list);
+    const showAi = side === "BUY" && state.cat === "COMBO";
+    if (side === "BUY" && $("buy-ai-th")) $("buy-ai-th").style.display = showAi ? "" : "none";
     if (!rows.length) {
-      tbody.innerHTML = `<tr><td colspan="14" class="empty">No ${side} signals match the current filters.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="${showAi ? 15 : 14}" class="empty">No ${side} signals match the current filters.</td></tr>`;
       return;
     }
-    tbody.innerHTML = rows.map(x => {
+    tbody.innerHTML = rows.map((x, idx) => {
       const chgCls = (x.chg_pct || 0) >= 0 ? "pos" : "neg";
       const chgTxt = (x.chg_pct >= 0 ? "+" : "") + (x.chg_pct ?? 0).toFixed(2) + "%";
       const isPin = pins.has(x.sym);
@@ -419,9 +505,19 @@ tr[data-open]{cursor:pointer}
       const stratTitle = (x.strategies && x.strategies.length) ? esc(x.strategies.join(" + ")) : esc(x.strategy);
       const ltpPx = x.ltp ?? x.price;
       const entryPx = x.trigger ?? x.price;
+      const vInfo = aiVerdicts[x.sym];
+      const vCls = vInfo ? (vInfo.verdict === "BUY" ? "st-TARGET" : vInfo.verdict === "SKIP" ? "st-STOP" : "st-ACTIVE") : "";
+      let aiInner = `<span class="sub" data-ai-idx="${idx}" style="cursor:pointer">Queued…</span>`;
+      if (vInfo) {
+        aiInner = `<span class="bdg ${vCls}" data-ai-idx="${idx}" style="cursor:pointer" title="Click to view AI reasoning">${esc(vInfo.verdict)}${vInfo.score ? " · " + esc(vInfo.score) : ""}</span>`;
+      } else if (aiBusySym === x.sym) {
+        aiInner = `<span class="sub" style="color:var(--acc);font-weight:600">Analyzing…</span>`;
+      }
+      const aiCell = showAi ? `<td>${aiInner}</td>` : "";
       return `<tr data-open="${esc(x.sym)}" data-tf="${esc(x.tf)}" data-side="${esc(x.side)}" data-px="${entryPx}" data-st="${x.stop}" data-tg="${x.target}" data-strat="${esc(x.strategy)}">
         <td><button class="pinbtn ${isPin ? "on" : ""}" data-pin="${esc(x.sym)}" title="Pin to watchlist" type="button">★</button></td>
         <td>${rankBdg}<button class="symbtn" type="button">${esc(x.sym)}</button>${x.fno ? ' <span class="bdg">F&O</span>' : ""}</td>
+        ${aiCell}
         <td><div class="tcell">
           <button class="tbtn buy" data-paper-side="BUY" data-sym="${esc(x.sym)}" data-tf="${esc(x.tf)}" data-rside="${esc(x.side)}" data-px="${entryPx}" data-st="${x.stop}" data-tg="${x.target}" data-strat="${esc(x.strategy)}" data-sid="${esc(x.id || (x.sym + '|' + x.tf + '|' + x.bar_time))}" type="button">Buy</button>
           <button class="tbtn sell" data-paper-side="SELL" data-sym="${esc(x.sym)}" data-tf="${esc(x.tf)}" data-rside="${esc(x.side)}" data-px="${entryPx}" data-st="${x.stop}" data-tg="${x.target}" data-strat="${esc(x.strategy)}" data-sid="${esc(x.id || (x.sym + '|' + x.tf + '|' + x.bar_time))}" type="button">Sell</button>
@@ -505,7 +601,7 @@ tr[data-open]{cursor:pointer}
       box.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
           <div><b style="font-size:15px">${esc(r.name || sym)}</b> <span class="bdg cat">${esc(r.sector || "")}</span> <span class="bdg">${esc(r.industry || "")}</span></div>
-          <div style="font:800 14px 'JetBrains Mono',monospace;color:${col}">Score: ${r.total ?? "—"}/100 (${esc(r.grade || "")})</div>
+          <div style="font:800 14px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;color:${col}">Score: ${r.total ?? "—"}/100 (${esc(r.grade || "")})</div>
         </div>
         ${(r.summary || []).length ? `<p style="margin:6px 0 0;color:#334155">${esc(r.summary[0])}</p>` : ""}
         <div class="res-grid">
@@ -620,6 +716,7 @@ tr[data-open]{cursor:pointer}
 
       renderRows($("tb-buy"), d.buy_list || [], "BUY");
       renderRows($("tb-sell"), d.sell_list || [], "SELL");
+      if (state.cat === "COMBO") runAutoAiQueue();
     } catch (e) {
       $("meta").textContent = "Error loading screener: " + e.message;
     }
@@ -655,6 +752,175 @@ tr[data-open]{cursor:pointer}
     const rewRs = tg > 0 ? Math.abs(tg - p) * q : 0;
     $("om-val").innerHTML = `Val: ₹${(q * p).toLocaleString("en-IN", { maximumFractionDigits: 0 })}<br><span style="font-size:11px;color:var(--mut)">Risk: ₹${riskRs.toFixed(0)} · Reward: ₹${rewRs.toFixed(0)}</span>`;
   }
+  let curAiRow = null;
+  let aiBusySym = null;
+  let aiQueueRunning = false;
+  function syncAiForm(st) {
+    if (st && st.model) $("ai-model").value = st.model;
+    const hasKey = st ? !!st.has_gemini_key : false;
+    $("ai-key").placeholder = hasKey ? "Saved (leave blank to keep existing)" : "Paste Gemini API key (kept private on your PC)";
+  }
+
+  async function fetchAiForRow(x) {
+    const r = await fetch("/api/screener/ai/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Requested-With": "marketlab" },
+      body: JSON.stringify({
+        sym: x.sym, rank: x.rank, score: x.score,
+        tf: x.tf, tfs: (x.tfs || []).join(", "),
+        strategy: x.strategy, strategies: (x.strategies || []).join(" + "),
+        ltp: x.ltp ?? x.price, entry: x.trigger ?? x.price,
+        stop: x.stop, target: x.target,
+        rsi: x.rsi, rvol: x.rvol, chg_pct: x.chg_pct, best_time: x.best_time
+      })
+    });
+    const d = await r.json();
+    if (d.needs_key) return { needs_key: true, error: d.error };
+    if (!r.ok || d.ok === false) throw new Error(d.error || "AI request failed");
+    const txt = d.analysis || "";
+    const vm = txt.match(/\b(BUY|WAIT|SKIP)\b/i);
+    const sm = txt.match(/(\d+(?:\.\d+)?\s*\/\s*10)/);
+    const verdict = vm ? vm[1].toUpperCase() : "WAIT";
+    const score = sm ? sm[1].replace(/\s+/g, "") : "";
+    aiVerdicts[x.sym] = { verdict, score, analysis: txt, bar_time: x.bar_time, model: d.model };
+    saveAiVerdicts();
+    return { ok: true, data: aiVerdicts[x.sym] };
+  }
+
+  async function runAutoAiQueue() {
+    if (aiQueueRunning || state.cat !== "COMBO" || !state.lastData) return;
+    aiQueueRunning = true;
+    try {
+      while (state.cat === "COMBO" && state.lastData) {
+        const list = filterPins(state.lastData.buy_list || []);
+        const next = list.find(x => !aiVerdicts[x.sym] || aiVerdicts[x.sym].bar_time !== x.bar_time);
+        if (!next) break;
+        aiBusySym = next.sym;
+        renderRows($("tb-buy"), state.lastData.buy_list || [], "BUY");
+        try {
+          const res = await fetchAiForRow(next);
+          if (res.needs_key) break;
+        } catch (e) {
+          aiVerdicts[next.sym] = { verdict: "ERR", score: "", analysis: e.message, bar_time: next.bar_time };
+          break;
+        } finally {
+          aiBusySym = null;
+          if (state.lastData) renderRows($("tb-buy"), state.lastData.buy_list || [], "BUY");
+        }
+      }
+    } finally {
+      aiBusySym = null;
+      aiQueueRunning = false;
+    }
+  }
+
+  async function runAiAnalysis(x) {
+    curAiRow = x;
+    $("ai-title").textContent = `AI Analysis · ${x.sym}${x.rank ? ` (#${x.rank})` : ""}`;
+    $("ai-out").textContent = "Analyzing setup & fundamentals via API…";
+    $("ai-stat").textContent = "Calling AI API…";
+    $("aimod").classList.add("on");
+    try {
+      const res = await fetchAiForRow(x);
+      if (res.needs_key) {
+        const st = await (await fetch("/api/screener/ai", { cache: "no-store" })).json();
+        syncAiForm(st);
+        $("ai-cfg").classList.add("on");
+        $("ai-out").textContent = res.error + "\n\nEnter your Gemini API key above and click Save & Analyze.";
+        $("ai-stat").textContent = "API key needed";
+        return;
+      }
+      $("ai-cfg").classList.remove("on");
+      if (state.lastData) renderRows($("tb-buy"), state.lastData.buy_list || [], "BUY");
+      $("ai-out").textContent = res.data.analysis;
+      $("ai-stat").textContent = `Analyzed (${res.data.model || "Gemini"})`;
+    } catch (err) {
+      $("ai-out").textContent = "Error: " + err.message;
+      $("ai-stat").textContent = "Failed";
+    }
+  }
+
+  function openAiModal(x) {
+    curAiRow = x;
+    const cached = aiVerdicts[x.sym];
+    if (cached && cached.analysis) {
+      $("ai-title").textContent = `AI Analysis · ${x.sym}${x.rank ? ` (#${x.rank})` : ""}`;
+      $("ai-cfg").classList.remove("on");
+      $("ai-out").textContent = cached.analysis;
+      $("ai-stat").textContent = `${cached.verdict}${cached.score ? " · " + cached.score : ""}`;
+      $("aimod").classList.add("on");
+    } else {
+      runAiAnalysis(x);
+    }
+  }
+  $("ai-close").addEventListener("click", () => $("aimod").classList.remove("on"));
+  $("aimod").addEventListener("click", e => { if (e.target === $("aimod")) $("aimod").classList.remove("on"); });
+  $("ai-cfg-btn").addEventListener("click", async () => {
+    const on = !$("ai-cfg").classList.contains("on");
+    if (on) {
+      try { syncAiForm(await (await fetch("/api/screener/ai", { cache: "no-store" })).json()); } catch (e) {}
+    }
+    $("ai-cfg").classList.toggle("on", on);
+  });
+  $("ai-save").addEventListener("click", async () => {
+    const key = $("ai-key").value.trim();
+    const payload = { provider: "gemini", model: $("ai-model").value };
+    if (key) payload.gemini_key = key;
+    const r = await fetch("/api/screener/ai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Requested-With": "marketlab" },
+      body: JSON.stringify(payload)
+    });
+    const d = await r.json();
+    if (!r.ok || d.ok === false) { $("ai-stat").textContent = d.error || "Save failed"; return; }
+    $("ai-key").value = "";
+    $("ai-cfg").classList.remove("on");
+    if (curAiRow) runAiAnalysis(curAiRow);
+  });
+  $("ai-rerun").addEventListener("click", () => { if (curAiRow) runAiAnalysis(curAiRow); });
+
+  async function loadAudit(dt) {
+    $("aud-tb").innerHTML = '<tr><td colspan="11" class="empty">Evaluating against intraday bars…</td></tr>';
+    try {
+      const q = dt ? `?date=${encodeURIComponent(dt)}` : "";
+      const d = await (await fetch("/api/screener/audit" + q, { cache: "no-store" })).json();
+      const sel = $("aud-date");
+      const dates = d.dates && d.dates.length ? d.dates : [d.date];
+      sel.innerHTML = dates.map(x => `<option value="${esc(x)}" ${x === d.date ? "selected" : ""}>${esc(x)}</option>`).join("");
+      $("ak-snaps").textContent = (d.snapshots || []).length;
+      $("ak-tot").textContent = d.total || 0;
+      $("ak-win").textContent = d.wins || 0;
+      $("ak-loss").textContent = d.losses || 0;
+      $("ak-wr").textContent = d.win_rate != null ? `${d.win_rate}%` : "—";
+      const rows = d.rows || [];
+      $("aud-tb").innerHTML = rows.length ? rows.map(r => `<tr>
+        <td class="mono">${esc(r.snap_time)}</td>
+        <td><b>${esc(r.sym)}</b></td>
+        <td><span class="bdg" style="background:${r.side === "BUY" ? "var(--buy-bg)" : "var(--sell-bg)"};color:${r.side === "BUY" ? "var(--buy)" : "var(--sell)"}">${esc(r.side)}</span></td>
+        <td><span class="bdg tf">${esc(r.tf)}</span></td>
+        <td>${esc(r.strategy)}</td>
+        <td class="mono">${Number(r.entry).toFixed(2)}</td>
+        <td class="mono">${Number(r.target).toFixed(2)}</td>
+        <td class="mono">${Number(r.stop).toFixed(2)}</td>
+        <td>${statusBadge(r.status)}</td>
+        <td class="mono">${esc(r.hit_time || "—")}</td>
+        <td class="mono">${r.exit_price != null ? Number(r.exit_price).toFixed(2) : "—"}</td>
+      </tr>`).join("") : '<tr><td colspan="11" class="empty">No 30-minute snapshots saved for this date yet. Click "Save Snapshot Now" or wait for market hours.</td></tr>';
+    } catch (e) {
+      $("aud-tb").innerHTML = `<tr><td colspan="11" class="empty">Error: ${esc(e.message)}</td></tr>`;
+    }
+  }
+  $("btn-eod").addEventListener("click", () => { $("audmod").classList.add("on"); loadAudit(); });
+  $("aud-close").addEventListener("click", () => $("audmod").classList.remove("on"));
+  $("audmod").addEventListener("click", e => { if (e.target === $("audmod")) $("audmod").classList.remove("on"); });
+  $("aud-date").addEventListener("change", e => loadAudit(e.target.value));
+  $("aud-snap").addEventListener("click", async () => {
+    $("aud-snap").disabled = true;
+    await fetch("/api/screener/audit/snapshot", { method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "marketlab" }, body: "{}" });
+    $("aud-snap").disabled = false;
+    loadAudit($("aud-date").value);
+  });
+
   function showMarketClosed(msg) {
     if (msg) $("mc-msg").textContent = msg;
     $("mclosed").classList.add("on");
@@ -789,14 +1055,17 @@ tr[data-open]{cursor:pointer}
       openOrderModal(paperBtn);
       return;
     }
+    const aiBtn = e.target.closest("[data-ai-idx]");
+    if (aiBtn) {
+      e.stopPropagation();
+      const rows = filterPins((state.lastData && state.lastData.buy_list) || []);
+      const row = rows[Number(aiBtn.dataset.aiIdx)];
+      if (row) openAiModal(row);
+      return;
+    }
     const openBtn = e.target.closest("[data-open]");
     if (openBtn) {
-      const sym = openBtn.dataset.open;
-      if (typeof window.openChart === "function") {
-        window.openChart(sym);
-      } else {
-        openChart(sym, openBtn.dataset.tf, openBtn.dataset.side, openBtn.dataset.px, openBtn.dataset.st, openBtn.dataset.tg, openBtn.dataset.strat);
-      }
+      openChart(openBtn.dataset.open, openBtn.dataset.tf, openBtn.dataset.side, openBtn.dataset.px, openBtn.dataset.st, openBtn.dataset.tg, openBtn.dataset.strat);
     }
   });
 

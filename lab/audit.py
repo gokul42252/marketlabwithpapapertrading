@@ -1,0 +1,213 @@
+"""30-minute SQLite snapshot logger & End-of-Day Target Achievement Report for Screener."""
+import sqlite3
+import threading
+import time
+from pathlib import Path
+
+import pandas as pd
+
+from sm import market as M
+from . import bars as B
+
+DB_PATH = M.DATA / "screener_audit.db"
+_LOCK = threading.Lock()
+_LAST_SNAP_TS = 0.0
+
+
+def _conn():
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(str(DB_PATH), timeout=15)
+    con.row_factory = sqlite3.Row
+    con.execute("""
+        CREATE TABLE IF NOT EXISTS snapshots (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            snap_date TEXT NOT NULL,
+            snap_time TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            total_count INTEGER NOT NULL
+        )
+    """)
+    con.execute("""
+        CREATE TABLE IF NOT EXISTS snapshot_signals (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            snapshot_id INTEGER NOT NULL,
+            snap_date TEXT NOT NULL,
+            snap_time TEXT NOT NULL,
+            sig_id TEXT,
+            sym TEXT NOT NULL,
+            side TEXT NOT NULL,
+            tf TEXT NOT NULL,
+            strategy TEXT NOT NULL,
+            cat TEXT NOT NULL,
+            entry REAL NOT NULL,
+            stop REAL NOT NULL,
+            target REAL NOT NULL,
+            status TEXT NOT NULL DEFAULT 'PENDING',
+            hit_time TEXT,
+            exit_price REAL,
+            eod_close REAL
+        )
+    """)
+    con.execute("CREATE INDEX IF NOT EXISTS idx_ss_date ON snapshot_signals(snap_date)")
+    con.commit()
+    return con
+
+
+def save_snapshot(signals, force=False):
+    """Save current screener signals to SQLite at most once every 30 minutes (unless force=True)."""
+    global _LAST_SNAP_TS
+    now = pd.Timestamp.now(tz=M.IST)
+    ts = time.time()
+    if not force:
+        if not M.is_open():
+            return {"ok": False, "skipped": "market_closed"}
+        if ts - _LAST_SNAP_TS < 1740:  # ~29 min guard for 30-min cadence
+            return {"ok": False, "skipped": "too_soon"}
+    if not signals:
+        return {"ok": False, "skipped": "no_signals"}
+
+    snap_date = now.strftime("%Y-%m-%d")
+    snap_time = now.strftime("%H:%M")
+    created_at = now.strftime("%Y-%m-%d %H:%M:%S")
+
+    with _LOCK:
+        con = _conn()
+        try:
+            cur = con.cursor()
+            cur.execute(
+                "INSERT INTO snapshots (snap_date, snap_time, created_at, total_count) VALUES (?, ?, ?, ?)",
+                (snap_date, snap_time, created_at, len(signals)),
+            )
+            sid = cur.lastrowid
+            rows = []
+            for x in signals:
+                entry = float(x.get("trigger") or x.get("price") or 0)
+                if entry <= 0:
+                    continue
+                rows.append((
+                    sid, snap_date, snap_time, x.get("id") or "",
+                    str(x.get("sym", "")), str(x.get("side", "BUY")),
+                    str(x.get("tf", "15m")), str(x.get("strategy", "")),
+                    str(x.get("cat", "")), round(entry, 2),
+                    round(float(x.get("stop") or 0), 2),
+                    round(float(x.get("target") or 0), 2),
+                    "PENDING",
+                ))
+            cur.executemany(
+                """INSERT INTO snapshot_signals
+                   (snapshot_id, snap_date, snap_time, sig_id, sym, side, tf, strategy, cat, entry, stop, target, status)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                rows,
+            )
+            con.commit()
+            _LAST_SNAP_TS = ts
+            return {"ok": True, "snapshot_id": sid, "snap_date": snap_date, "snap_time": snap_time, "count": len(rows)}
+        finally:
+            con.close()
+
+
+def evaluate_day(snap_date=None):
+    """Evaluate all signals logged on snap_date against that day's 5m bars and return EOD report."""
+    today = pd.Timestamp.now(tz=M.IST).strftime("%Y-%m-%d")
+    with _LOCK:
+        con = _conn()
+        try:
+            dates = [r[0] for r in con.execute("SELECT DISTINCT snap_date FROM snapshots ORDER BY snap_date DESC").fetchall()]
+            target_date = snap_date or (dates[0] if dates else today)
+            snaps = [dict(r) for r in con.execute(
+                "SELECT id, snap_time, created_at, total_count FROM snapshots WHERE snap_date = ? ORDER BY id DESC",
+                (target_date,),
+            ).fetchall()]
+            rows = [dict(r) for r in con.execute(
+                "SELECT * FROM snapshot_signals WHERE snap_date = ? ORDER BY id DESC",
+                (target_date,),
+            ).fetchall()]
+
+            # Load 5m bars once per symbol for target_date
+            syms = sorted({r["sym"] for r in rows})
+            day_bars = {}
+            for sym in syms:
+                df5 = B.load(sym, "5m")
+                if df5 is not None and len(df5) > 0:
+                    idx = df5.index.tz_convert(M.IST) if df5.index.tz is not None else df5.index
+                    mask = idx.strftime("%Y-%m-%d") == target_date
+                    if mask.any():
+                        sub = df5[mask].copy()
+                        sub.index = idx[mask]
+                        day_bars[sym] = sub
+
+            updates = []
+            for r in rows:
+                df = day_bars.get(r["sym"])
+                if df is None or len(df) == 0:
+                    continue
+                after = df[df.index.strftime("%H:%M") >= r["snap_time"]]
+                if len(after) == 0:
+                    after = df
+                eod_c = round(float(after["close"].iloc[-1]), 2)
+                status = "OPEN"
+                hit_time = None
+                exit_px = eod_c
+                tgt = float(r["target"])
+                stp = float(r["stop"])
+                if r["side"] == "BUY":
+                    for ts_idx, bar in after.iterrows():
+                        if tgt > 0 and float(bar["high"]) >= tgt:
+                            status, hit_time, exit_px = "TARGET HIT", ts_idx.strftime("%H:%M"), tgt
+                            break
+                        if stp > 0 and float(bar["low"]) <= stp:
+                            status, hit_time, exit_px = "STOP HIT", ts_idx.strftime("%H:%M"), stp
+                            break
+                else:
+                    for ts_idx, bar in after.iterrows():
+                        if tgt > 0 and float(bar["low"]) <= tgt:
+                            status, hit_time, exit_px = "TARGET HIT", ts_idx.strftime("%H:%M"), tgt
+                            break
+                        if stp > 0 and float(bar["high"]) >= stp:
+                            status, hit_time, exit_px = "STOP HIT", ts_idx.strftime("%H:%M"), stp
+                            break
+
+                r["status"] = status
+                r["hit_time"] = hit_time
+                r["exit_price"] = round(exit_px, 2)
+                r["eod_close"] = eod_c
+                updates.append((status, hit_time, round(exit_px, 2), eod_c, r["id"]))
+
+            if updates:
+                con.executemany(
+                    "UPDATE snapshot_signals SET status = ?, hit_time = ?, exit_price = ?, eod_close = ? WHERE id = ?",
+                    updates,
+                )
+                con.commit()
+        finally:
+            con.close()
+
+    wins = sum(1 for r in rows if r["status"] == "TARGET HIT")
+    losses = sum(1 for r in rows if r["status"] == "STOP HIT")
+    pending = len(rows) - wins - losses
+    closed = wins + losses
+    win_rate = round(wins / closed * 100, 1) if closed else None
+
+    # Group by strategy
+    by_strat = {}
+    for r in rows:
+        b = by_strat.setdefault(r["strategy"], {"strategy": r["strategy"], "total": 0, "wins": 0, "losses": 0})
+        b["total"] += 1
+        if r["status"] == "TARGET HIT":
+            b["wins"] += 1
+        elif r["status"] == "STOP HIT":
+            b["losses"] += 1
+    strat_list = sorted(by_strat.values(), key=lambda x: (x["wins"], -x["losses"]), reverse=True)[:15]
+
+    return {
+        "date": target_date,
+        "dates": dates,
+        "snapshots": snaps,
+        "total": len(rows),
+        "wins": wins,
+        "losses": losses,
+        "pending": pending,
+        "win_rate": win_rate,
+        "by_strategy": strat_list,
+        "rows": rows[:300],
+    }

@@ -28,6 +28,7 @@ from lab import research as RS
 from lab.strategies import STRATEGIES
 from lab import angel as AN
 from lab import screener as SC
+from lab import audit as AUDIT
 from lab import paper as PT
 from lab import premarket as PM
 
@@ -458,6 +459,12 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(SC.save_whatsapp(body))
             if u.path == "/api/screener/whatsapp/test":
                 return self.send_json(SC.test_whatsapp(body))
+            if u.path == "/api/screener/ai":
+                return self.send_json(SC.save_ai_settings(body))
+            if u.path == "/api/screener/ai/analyze":
+                return self.send_json(SC.analyze_ai(body))
+            if u.path == "/api/screener/audit/snapshot":
+                return self.send_json(SC.audit_snapshot_now())
             if u.path == "/api/paper/open":
                 return self.send_json(PT.open_trade(body))
             if u.path == "/api/paper/close":
@@ -523,6 +530,10 @@ class Handler(SimpleHTTPRequestHandler):
             # Screener (TradingView-style strategies + auto Buy/Sell lists)
             if u.path == "/api/screener/whatsapp":
                 return self.send_json(SC.get_whatsapp_status())
+            if u.path == "/api/screener/ai":
+                return self.send_json(SC.get_ai_status())
+            if u.path == "/api/screener/audit":
+                return self.send_json(AUDIT.evaluate_day(q.get("date") or None))
             if u.path == "/api/paper":
                 return self.send_json(PT.snapshot())
             if u.path == "/api/premarket":
