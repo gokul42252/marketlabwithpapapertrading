@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <style>
-:root{--bg:#edf0f3;--card:#fff;--ink:#141a26;--muted:#6b7385;--line:#d9dee6;--up:#2f9e5f;--upbg:#e7f5ec;--upmid:#9fd8b5;--down:#d6455d;--downbg:#fbe9ec;--downmid:#f0a9b5;--blue:#3b5bdb;--gold:#b7791f}
+:root{--bg:#F1F4FD;--card:#fff;--ink:#253040;--muted:#717A89;--line:#EAEBF1;--up:#008F75;--upbg:#E0F2EE;--upmid:#ADDAD1;--down:#D64D4D;--downbg:#FFECEC;--downmid:#FFDBDB;--blue:#3F5BD9;--gold:#F9BA4D}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:12px/1.35 "JetBrains Mono",ui-monospace,monospace}
 .cond{font-family:"Barlow Condensed",sans-serif}
@@ -21,13 +21,13 @@ header .sp{flex:1}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--up);animation:pl 1.2s infinite}@keyframes pl{50%{opacity:.25}}
 header a{font-size:11.5px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 10px;color:var(--ink);text-decoration:none}
 main{padding:4px 22px 24px}
-header button.rp{font:600 11.5px Inter,system-ui,sans-serif;border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 10px;color:var(--ink);cursor:pointer}
+header button.rp{font:600 11.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 10px;color:var(--ink);cursor:pointer}
 header button.rp.on{background:#141a26;color:#fff;border-color:#141a26}
 #rbar{display:none;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 22px 6px;padding:8px 12px;background:#fff;border:1px solid var(--line);border-radius:10px;font-size:12px}
 #rbar.on{display:flex}
-#rbar select,#rbar button{font:600 12px Inter,system-ui,sans-serif;border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 9px;color:var(--ink);cursor:pointer}
-#rbar button.play{background:#2563eb;border-color:#2563eb;color:#fff;min-width:74px}
-#rbar input[type=range]{flex:1;min-width:160px;accent-color:#2563eb}
+#rbar select,#rbar button{font:600 12px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 9px;color:var(--ink);cursor:pointer}
+#rbar button.play{background:#3F5BD9;border-color:#3F5BD9;color:#fff;min-width:74px}
+#rbar input[type=range]{flex:1;min-width:160px;accent-color:#3F5BD9}
 #rbar .rt{font:700 13px "JetBrains Mono",monospace;min-width:52px}
 #rbar .rl{color:var(--muted);font-size:11px}
 .live.replay{color:#2563eb}
@@ -94,7 +94,7 @@ button.on{background:#eef2ff;border-color:var(--blue);color:var(--blue)}
 .lv div{font-size:11.5px;margin:1px 0}
 .evs{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}.evs span{font-size:10.5px;border:1px solid var(--line);border-left:3px solid var(--blue);padding:1px 6px}
 
-.tctl{display:inline-flex;gap:6px;margin-left:10px}.tctl select{font:600 11.5px Inter,sans-serif;border:1px solid var(--line);border-radius:6px;padding:3px 6px;background:#fff;color:var(--ink);cursor:pointer;max-width:230px;transition:border-color .15s}.tctl select:hover{border-color:#2563eb}
+.tctl{display:inline-flex;gap:6px;margin-left:10px}.tctl select{font:600 11.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;border:1px solid var(--line);border-radius:6px;padding:3px 6px;background:#fff;color:var(--ink);cursor:pointer;max-width:230px;transition:border-color .15s}.tctl select:hover{border-color:#2563eb}
 #tpanel{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:linear-gradient(180deg,#f7f9fd,#fff);margin-bottom:4px}
 #tpanel .tt{font-size:10px;color:var(--muted);letter-spacing:.6px;font-weight:700;display:flex;justify-content:space-between;gap:6px}
 #tpanel .tn{font-weight:700;font-size:12.5px;margin-top:3px}#tpanel .tn .muted{font-weight:500;font-size:11px}
@@ -115,7 +115,7 @@ button.on{background:#eef2ff;border-color:var(--blue);color:var(--blue)}
 #tpanel .rrl{display:flex;justify-content:space-between;font-size:10px;margin-top:2px;font-family:"JetBrains Mono",monospace}
 #tpanel .tl{max-height:190px;overflow:auto;margin-top:2px}
 
-#tpanel .ton{width:100%;margin-top:6px;font:700 11.5px Inter,sans-serif;color:#fff;background:linear-gradient(90deg,#2563eb,#22a05a);border:0;border-radius:7px;padding:7px 8px;cursor:pointer;transition:transform .15s,box-shadow .15s}
+#tpanel .ton{width:100%;margin-top:6px;font:700 11.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;color:#fff;background:linear-gradient(90deg,#2563eb,#22a05a);border:0;border-radius:7px;padding:7px 8px;cursor:pointer;transition:transform .15s,box-shadow .15s}
 #tpanel .ton:hover{transform:translateY(-1px);box-shadow:0 6px 14px -8px rgba(37,99,235,.7)}
 #rpt{margin-top:12px}
 .rp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff;animation:rpin .45s ease both}
@@ -124,7 +124,7 @@ button.on{background:#eef2ff;border-color:var(--blue);color:var(--blue)}
 .rp-load{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
 .rp-spin{width:14px;height:14px;border:2px solid #dbe5f7;border-top-color:#2563eb;border-radius:50%;animation:rps .8s linear infinite}@keyframes rps{to{transform:rotate(360deg)}}
 .rp-top{display:grid;grid-template-columns:minmax(0,1fr) 96px minmax(0,1.05fr);gap:14px;align-items:center}
-.rp-name{font:800 20px Inter,sans-serif;margin-top:2px;line-height:1.15}
+.rp-name{font:800 20px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;margin-top:2px;line-height:1.15}
 .rp-tags{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px;align-items:center;font-size:10.5px}
 .rp-tags span{background:#f1f4f8;border-radius:10px;padding:1px 7px;color:#3d4556}.rp-tags span.b{background:#e6edfd;color:#2563eb;font-weight:700;margin-left:4px}.rp-tags em{color:#b6bdc9;font-style:normal}
 .rp-score{text-align:center}.rp-ring{width:84px;height:84px}.rp-grade{font:800 12px Inter;letter-spacing:.6px;margin-top:-2px;text-transform:uppercase}
@@ -675,8 +675,12 @@ setInterval(load, 4000);
 // ---------- pop-up chart with the smart-money layers, live last candle ----------
 let MC, MS, MV, MD = null, MTF = "5m", MSYM = null, MQ = null;
 const LAY = {ob: true, fvg: true, structure: true, liquidity: true, vwap: true};
-function openChart(sym) { MSYM = sym; MTF = isIdx(sym) ? "5m" : "1d"; $("modal").style.display = "flex"; $("tip").style.display = "none"; loadChart(); clearInterval(MQ); MQ = setInterval(liveCandle, 3000); }
-function closeChart() { $("modal").style.display = "none"; clearInterval(MQ); render(); }
+function _showSmartHost() {
+  const sh = document.body && document.body.querySelector("#smart-host");
+  if (sh && sh.style.display === "none") { window.__smartWasHidden = true; sh.style.display = "block"; }
+}
+function openChart(sym) { _showSmartHost(); MSYM = sym; MTF = isIdx(sym) ? "5m" : "1d"; $("modal").style.display = "flex"; $("tip").style.display = "none"; loadChart(); clearInterval(MQ); MQ = setInterval(liveCandle, 3000); }
+function closeChart() { $("modal").style.display = "none"; clearInterval(MQ); if (window.__smartWasHidden) { const sh = document.body && document.body.querySelector("#smart-host"); if (sh) sh.style.display = "none"; window.__smartWasHidden = false; } render(); }
 $("mx").onclick = closeChart; $("modal").onclick = e => { if (e.target.id === "modal") closeChart(); };
 addEventListener("keydown", e => { if (e.key === "Escape") closeChart(); });
 function bar() {
@@ -1005,7 +1009,7 @@ function rdraw() {
   el.querySelectorAll(".rp-t tr[data-s]").forEach(tr => tr.onclick = () => { MSYM = tr.dataset.s; typeof loadChart === "function" ? loadChart() : mload(); });
 }
 
-window.labShow = (sym, strat, tf) => { TSTRAT = strat || "candidate"; TEXIT = ""; LAY.trades = true; MSYM = sym; MTF = tf || (isIdx(sym) ? "5m" : "1d"); $("modal").style.display = "flex"; $("tip").style.display = "none"; loadChart(); clearInterval(MQ); MQ = setInterval(liveCandle, 3000); };
+window.labShow = (sym, strat, tf) => { _showSmartHost(); TSTRAT = strat || "candidate"; TEXIT = ""; LAY.trades = true; MSYM = sym; MTF = tf || (isIdx(sym) ? "5m" : "1d"); $("modal").style.display = "flex"; $("tip").style.display = "none"; loadChart(); clearInterval(MQ); MQ = setInterval(liveCandle, 3000); };
 window.openChart = openChart;     // tiles and cards call it from their HTML
 
 </script>

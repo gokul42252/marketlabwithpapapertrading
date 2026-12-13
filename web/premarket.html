@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Market Lab — Pre-Market & Gap Scanner</title>
+<style>
+:root{--bg:#edf0f3;--card:#fff;--ink:#141a26;--mut:#64748b;--line:#e2e8f0;--buy:#15803d;--sell:#b91c1c;--acc:#2563eb}
+html,body{margin:0;padding:14px 22px 32px;font:13px/1.45 Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg)}
+.wrap{max-width:1600px;margin:0 auto}
+.hd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.hd h2{margin:0;font:800 20px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;letter-spacing:-.02em}
+.sub{color:var(--mut);font-size:12.5px}
+.acts{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{font:600 12.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;border:1px solid #cbd5e1;background:#fff;color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.chk{display:flex;align-items:center;gap:5px;font:600 12px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:11px 14px}
+.kpi .l{font:700 10.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.kpi .v{font:800 20px "JetBrains Mono",monospace;margin-top:3px}
+.pos{color:var(--buy);font-weight:700}
+.neg{color:var(--sell);font-weight:700}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+@media (max-width:1100px){.cols{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:14px}
+.ph{padding:11px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);font:800 14px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif}
+.panel.up .ph{background:#f0fdf4;color:var(--buy)}
+.panel.dn .ph{background:#fef2f2;color:var(--sell)}
+.panel.cpr .ph{background:#eff6ff;color:#1d4ed8}
+.tblwrap{overflow:auto;max-height:420px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{position:sticky;top:0;background:#f8fafc;color:var(--mut);font:700 10.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 10px;border-bottom:1px solid #f1f5f9;white-space:nowrap}
+tr[data-sym]{cursor:pointer}
+tr[data-sym]:hover td{background:#f8fafc}
+.mono{font-family:"JetBrains Mono",monospace}
+.sym{font:700 12.5px "JetBrains Mono",monospace;color:var(--acc);text-decoration:underline;text-underline-offset:2px}
+.bdg{display:inline-block;font:700 10px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;padding:2px 6px;border-radius:5px;background:#e2e8f0;color:#334155}
+.empty{padding:24px;text-align:center;color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hd">
+    <div>
+      <h2>Pre-Market &amp; Gap Scanner (9:00–9:15 AM IST)</h2>
+      <div class="sub" id="pm-meta">Scanning Gap-Up / Gap-Down, pre-open volume, and Narrow CPR candidates…</div>
+    </div>
+    <div class="acts">
+      <label class="chk"><input type="checkbox" id="pm-fno"> F&amp;O Only</label>
+      <button class="btn p" id="pm-ref" type="button">Refresh Scan</button>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="l">Session Phase</div><div class="v" id="pm-phase" style="font-size:14px">—</div></div>
+    <div class="kpi"><div class="l">Gap-Up (≥ +0.5%)</div><div class="v pos" id="pm-k-up">0</div></div>
+    <div class="kpi"><div class="l">Gap-Down (≤ -0.5%)</div><div class="v neg" id="pm-k-dn">0</div></div>
+    <div class="kpi"><div class="l">Narrow CPR (≤ 0.45%)</div><div class="v" id="pm-k-cpr">0</div></div>
+  </div>
+
+  <div class="cols">
+    <div class="panel up" style="margin-bottom:0">
+      <div class="ph"><span>GAP-UP LEADERS</span><span id="pm-up-cnt">0</span></div>
+      <div class="tblwrap">
+        <table>
+          <thead><tr><th>Symbol</th><th>Gap %</th><th>Open</th><th>Prev Close</th><th>LTP</th><th>Vol Ratio</th><th>CPR %</th></tr></thead>
+          <tbody id="pm-tb-up"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="panel dn" style="margin-bottom:0">
+      <div class="ph"><span>GAP-DOWN LEADERS</span><span id="pm-dn-cnt">0</span></div>
+      <div class="tblwrap">
+        <table>
+          <thead><tr><th>Symbol</th><th>Gap %</th><th>Open</th><th>Prev Close</th><th>LTP</th><th>Vol Ratio</th><th>CPR %</th></tr></thead>
+          <tbody id="pm-tb-dn"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel cpr">
+    <div class="ph"><span>NARROW CPR CANDIDATES (Trending Day Setup · CPR Width ≤ 0.45%)</span><span id="pm-cpr-cnt">0</span></div>
+    <div class="tblwrap">
+      <table>
+        <thead><tr><th>Symbol</th><th>CPR Width</th><th>CPR Range (Bot – Top)</th><th>PDL – PDH</th><th>R1 / S1</th><th>LTP</th><th>Gap %</th><th>Vol Ratio</th></tr></thead>
+        <tbody id="pm-tb-cpr"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let lastData = null;
+
+  function filt(arr) {
+    const fno = $("pm-fno").checked;
+    return fno ? (arr || []).filter(x => x.fno) : (arr || []);
+  }
+
+  function renderGap(tb, list, isUp) {
+    const rows = filt(list);
+    if (!rows.length) {
+      tb.innerHTML = `<tr><td colspan="7" class="empty">No ${isUp ? "gap-up" : "gap-down"} stocks found.</td></tr>`;
+      return 0;
+    }
+    tb.innerHTML = rows.map(x => `<tr data-sym="${esc(x.sym)}">
+      <td><span class="sym">${esc(x.sym)}</span>${x.fno ? ' <span class="bdg">F&O</span>' : ""}</td>
+      <td class="mono ${x.gap_pct >= 0 ? "pos" : "neg"}">${x.gap_pct >= 0 ? "+" : ""}${x.gap_pct.toFixed(2)}%</td>
+      <td class="mono">${x.open.toFixed(2)}</td>
+      <td class="mono">${x.prev.toFixed(2)}</td>
+      <td class="mono">${x.ltp.toFixed(2)}</td>
+      <td class="mono">${x.vol_ratio.toFixed(2)}x</td>
+      <td class="mono">${x.cpr_width.toFixed(2)}%</td>
+    </tr>`).join("");
+    return rows.length;
+  }
+
+  function draw(d) {
+    lastData = d;
+    $("pm-meta").textContent = `Updated: ${d.updated_at} · Scanned ${d.scanned} stocks · Click any stock for Smart Money chart & details`;
+    $("pm-phase").textContent = d.market_phase || "—";
+    const upN = renderGap($("pm-tb-up"), d.gap_up, true);
+    const dnN = renderGap($("pm-tb-dn"), d.gap_down, false);
+    const cprRows = filt(d.narrow_cpr);
+    $("pm-k-up").textContent = upN;
+    $("pm-k-dn").textContent = dnN;
+    $("pm-k-cpr").textContent = cprRows.length;
+    $("pm-up-cnt").textContent = upN;
+    $("pm-dn-cnt").textContent = dnN;
+    $("pm-cpr-cnt").textContent = cprRows.length;
+
+    $("pm-tb-cpr").innerHTML = cprRows.length ? cprRows.map(x => `<tr data-sym="${esc(x.sym)}">
+      <td><span class="sym">${esc(x.sym)}</span>${x.fno ? ' <span class="bdg">F&O</span>' : ""}</td>
+      <td class="mono"><b>${x.cpr_width.toFixed(3)}%</b></td>
+      <td class="mono">${x.cpr_bot.toFixed(2)} – ${x.cpr_top.toFixed(2)}</td>
+      <td class="mono">${x.pdl.toFixed(2)} – ${x.pdh.toFixed(2)}</td>
+      <td class="mono">${x.r1.toFixed(2)} / ${x.s1.toFixed(2)}</td>
+      <td class="mono">${x.ltp.toFixed(2)}</td>
+      <td class="mono ${x.gap_pct >= 0 ? "pos" : "neg"}">${x.gap_pct >= 0 ? "+" : ""}${x.gap_pct.toFixed(2)}%</td>
+      <td class="mono">${x.vol_ratio.toFixed(2)}x</td>
+    </tr>`).join("") : '<tr><td colspan="8" class="empty">No Narrow CPR candidates found.</td></tr>';
+  }
+
+  async function load() {
+    try { draw(await (await fetch("/api/premarket", { cache: "no-store" })).json()); } catch (e) {}
+  }
+
+  $("pm-ref").addEventListener("click", load);
+  $("pm-fno").addEventListener("change", () => { if (lastData) draw(lastData); });
+  document.querySelector(".wrap").addEventListener("click", e => {
+    const tr = e.target.closest("tr[data-sym]");
+    if (tr && typeof window.openChart === "function") window.openChart(tr.dataset.sym);
+  });
+
+  load();
+  setInterval(load, 20000);
+})();
+</script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 @echo off
+@echo off
 setlocal
 title Market Lab - http://localhost:8810
 rem Starts the dashboard at http://localhost:8810 and opens it in the browser. Keep this window open while you use it.

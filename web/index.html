@@ -5,22 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Market Lab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Roboto:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 // Dark mode: remembered per browser; applied before the first paint so the page never flashes white.
 try { if (localStorage.getItem("ml-theme") === "dark") document.documentElement.classList.add("dark"); } catch (e) {}
 </script>
 <style>
-html,body{margin:0;background:#edf0f3}
+html,body{margin:0;background:#F1F4FD}
 .section{display:block}
-.divider{height:1px;background:#d9dee6;margin:8px 22px 6px}
-#disc{background:#fff7e0;border-bottom:1px solid #f1d58a;color:#6b4e00;font:12px Inter,system-ui,sans-serif;padding:7px 22px;text-align:center}
-#boot{font:13px Inter,system-ui,sans-serif;color:#6b7487;padding:40px;text-align:center}
+.divider{height:1px;background:#EAEBF1;margin:8px 22px 6px}
+#disc{background:#fff7e0;border-bottom:1px solid #f1d58a;color:#6b4e00;font:12px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;padding:7px 22px;text-align:center}
+#boot{font:13px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;color:#6b7487;padding:40px;text-align:center}
 /* Dark mode flips the whole page, charts included: invert the lightness, then turn the hues back,
    so green stays green and red stays red. One rule covers every part and every chart. */
 html.dark{filter:invert(.92) hue-rotate(180deg)}
-.fab{position:fixed;bottom:16px;z-index:100;display:flex;align-items:center;gap:7px;font:600 12.5px Inter,system-ui,sans-serif;
+.fab{position:fixed;bottom:16px;z-index:100;display:flex;align-items:center;gap:7px;font:600 12.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;
   color:#141a26;background:#fff;border:1px solid #d9dee6;border-radius:22px;padding:8px 14px 8px 11px;cursor:pointer;
   box-shadow:0 8px 24px -10px rgba(20,26,38,.45)}
 .fab:hover{border-color:#aab3c2}
@@ -28,45 +28,50 @@ html.dark{filter:invert(.92) hue-rotate(180deg)}
 #theme{right:16px}
 /* Live prices source bar: always at the very top, both choices visible */
 #top{position:sticky;top:0;z-index:60}
-#src{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#0f172a;color:#cbd5e1;font:13px Inter,system-ui,sans-serif;padding:9px 22px}
-#src .lbl{font:700 11px Inter,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#93c5fd}
+#src{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#ffffff;color:#253040;font:13px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;padding:9px 22px;border-bottom:1px solid #EAEBF1}
+#src .lbl{font:700 11px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#3F5BD9}
 #src .seg{display:flex;gap:8px;flex-wrap:wrap}
-#src .ch{display:flex;align-items:center;gap:9px;border:1.5px solid #334155;background:transparent;color:#e2e8f0;border-radius:10px;padding:7px 14px;cursor:pointer;font:600 13px Inter,system-ui,sans-serif;text-align:left}
-#src .ch small{display:block;font-weight:500;font-size:11.5px;color:#94a3b8}
-#src .ch:hover{border-color:#64748b}
+#src .ch{display:flex;align-items:center;gap:9px;border:1.5px solid #DDDFE4;background:#F5F7FA;color:#425061;border-radius:10px;padding:7px 14px;cursor:pointer;font:600 13px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;text-align:left}
+#src .ch small{display:block;font-weight:500;font-size:11.5px;color:#717A89}
+#src .ch:hover{border-color:#C3CCF3;background:#F1F4FD}
 #src .ch svg{width:18px;height:18px;flex:none}
-#src .ch.on{background:#fff;border-color:#fff;color:#0f172a;box-shadow:0 0 0 3px rgba(147,197,253,.35)}
-#src .ch.on small{color:#475569}
-#src .ch.api{border-color:#3b82f6;background:rgba(37,99,235,.18)}
-#src .bdg{font:700 10px Inter,system-ui,sans-serif;letter-spacing:.08em;border-radius:5px;padding:2px 6px;margin-left:4px;vertical-align:1px}
-#src .bdg.g{background:#334155;color:#cbd5e1}
-#src .bdg.b{background:#22c55e;color:#052e16}
-#src .ch.api.on{background:#2563eb;border-color:#2563eb;color:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.35)}
-#src .ch.api.on small{color:#dbeafe}
-#src .tick{width:16px;height:16px;border-radius:50%;border:2px solid #64748b;flex:none;display:grid;place-items:center}
+#src .ch.on{background:#E8ECFC;border-color:#3F5BD9;color:#253040;box-shadow:0 0 0 3px rgba(63,91,217,.14)}
+#src .ch.on small{color:#425061}
+#src .ch.api{border-color:#C3CCF3;background:#F7F7FD}
+#src .bdg{font:700 10px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;letter-spacing:.08em;border-radius:5px;padding:2px 6px;margin-left:4px;vertical-align:1px}
+#src .bdg.g{background:#EAEBF1;color:#425061}
+#src .bdg.b{background:#008F75;color:#ffffff}
+#src .ch.api.on{background:#3F5BD9;border-color:#3F5BD9;color:#fff;box-shadow:0 0 0 3px rgba(63,91,217,.22)}
+#src .ch.api.on small{color:#E8ECFC}
+#src .tick{width:16px;height:16px;border-radius:50%;border:2px solid #A2A8B4;flex:none;display:grid;place-items:center}
 #src .ch.on .tick{border-color:currentColor}
 #src .ch.on .tick::after{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
-#src .st{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12.5px}
-#src .st i{width:9px;height:9px;border-radius:50%;background:#f59e0b;display:inline-block}
-#src .st i.on{background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.2)}
-#src .how{border:0;background:none;color:#93c5fd;font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer;text-decoration:underline;padding:0}
+#src .st{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12.5px;color:#425061}
+#src .st i{width:9px;height:9px;border-radius:50%;background:#F9BA4D;display:inline-block}
+#src .st i.on{background:#008F75;box-shadow:0 0 0 4px rgba(0,143,117,.18)}
+#src .how{border:0;background:none;color:#3F5BD9;font:600 12.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;cursor:pointer;text-decoration:underline;padding:0}
+#nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#ffffff;padding:7px 22px;border-bottom:1px solid #EAEBF1}
+#nav .tab{border:1px solid transparent;background:transparent;color:#425061;font:600 12.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;padding:6px 13px;border-radius:8px;cursor:pointer}
+#nav .tab:hover{background:#F5F7FA;color:#253040}
+#nav .tab.on{background:#3F5BD9;color:#fff;border-color:#3F5BD9}
+#nav .nbdg{background:#008F75;color:#ffffff;font:700 10px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;padding:1px 6px;border-radius:10px;margin-left:5px}
 /* Live prices: choose the data source */
 #lpm{position:fixed;inset:0;z-index:200;display:none;align-items:flex-start;justify-content:center;background:rgba(15,20,30,.45);overflow:auto;padding:40px 16px}
 #lpm.on{display:flex}
-#lpm .box{width:min(980px,100%);background:#fff;border-radius:14px;box-shadow:0 30px 80px -30px rgba(0,0,0,.5);font:13px/1.5 Inter,system-ui,sans-serif;color:#141a26}
+#lpm .box{width:min(980px,100%);background:#fff;border-radius:14px;box-shadow:0 30px 80px -30px rgba(0,0,0,.5);font:13px/1.5 Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;color:#141a26}
 #lpm .hd{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid #e6e9ef}
-#lpm .hd h2{margin:0;font:700 18px Inter,system-ui,sans-serif;flex:1}
+#lpm .hd h2{margin:0;font:700 18px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;flex:1}
 #lpm .x{border:0;background:none;font-size:22px;line-height:1;color:#6b7487;cursor:pointer;padding:4px 8px}
 #lpm .now{padding:12px 22px;background:#f6f8fa;border-bottom:1px solid #e6e9ef;font-size:12.5px;color:#3d4657}
 #lpm .now b{color:#141a26}
 #lpm .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:18px 22px}
 @media (max-width:760px){#lpm .cols{grid-template-columns:1fr}}
-#lpm .opt{border:1.5px solid #e1e5ec;border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
-#lpm .opt.sel{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.10)}
-#lpm .opt h3{margin:0;font:700 15px Inter,system-ui,sans-serif;display:flex;align-items:center;gap:8px}
-#lpm .tag{font:700 10.5px Inter,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;border-radius:5px;padding:2px 7px;background:#eef1f5;color:#4a5468}
-#lpm .tag.g{background:#e7f6ec;color:#17603a}
-#lpm .tag.b{background:#e8efff;color:#1d4ed8}
+#lpm .opt{border:1.5px solid #DDDFE4;border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+#lpm .opt.sel{border-color:#3F5BD9;box-shadow:0 0 0 3px rgba(63,91,217,.12)}
+#lpm .opt h3{margin:0;font:700 15px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;display:flex;align-items:center;gap:8px}
+#lpm .tag{font:700 10.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;letter-spacing:.04em;text-transform:uppercase;border-radius:5px;padding:2px 7px;background:#F1F4FD;color:#425061}
+#lpm .tag.g{background:#E0F2EE;color:#008F75}
+#lpm .tag.b{background:#E8ECFC;color:#3F5BD9}
 #lpm ul{margin:0;padding-left:18px}
 #lpm li{margin:3px 0}
 #lpm .k{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#6b7487;margin-top:4px}
@@ -75,10 +80,10 @@ html.dark{filter:invert(.92) hue-rotate(180deg)}
 #lpm ol li{margin:5px 0}
 #lpm label{display:block;font-weight:600;font-size:12px;margin:8px 0 4px}
 #lpm input{width:100%;box-sizing:border-box;font:13px "JetBrains Mono",monospace;border:1px solid #cfd5df;border-radius:8px;padding:8px 10px}
-#lpm input:focus{outline:2px solid rgba(37,99,235,.25);border-color:#2563eb}
-#lpm .hint{font-size:11.5px;color:#6b7487;margin-top:3px}
-#lpm .btn{font:600 13px Inter,system-ui,sans-serif;border-radius:8px;padding:9px 14px;cursor:pointer;border:1px solid #cfd5df;background:#fff;color:#141a26}
-#lpm .btn.p{background:#2563eb;border-color:#2563eb;color:#fff}
+#lpm input:focus{outline:2px solid rgba(63,91,217,.25);border-color:#3F5BD9}
+#lpm .hint{font-size:11.5px;color:#717A89;margin-top:3px}
+#lpm .btn{font:600 13px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;border-radius:8px;padding:9px 14px;cursor:pointer;border:1px solid #DDDFE4;background:#fff;color:#253040}
+#lpm .btn.p{background:#3F5BD9;border-color:#3F5BD9;color:#fff}
 #lpm .btn:disabled{opacity:.55;cursor:default}
 #lpm .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:6px}
 #lpm .msg{font-size:12.5px;border-radius:8px;padding:8px 10px;display:none}
@@ -158,6 +163,15 @@ html.dark{filter:invert(.92) hue-rotate(180deg)}
  <span class="st"><i id="srcdot"></i><span id="srctxt">Free data</span> · <button class="how" id="srchow" type="button">How it works</button></span>
 </div>
 <div id="disc"><b>Educational software · not investment advice.</b> Everything on this page is computed on your own computer from public data (or your own Angel One feed, if you add it). Patterns and backtests are not recommendations. You are responsible for your own trades.</div>
+<nav id="nav" aria-label="Dashboard sections">
+ <button class="tab on" data-view="all" type="button">All Views</button>
+ <button class="tab" data-view="smart-host" type="button">Smart Money</button>
+ <button class="tab" data-view="sector-host" type="button">Sector Map</button>
+ <button class="tab" data-view="lab-host" type="button">Swing Lab</button>
+ <button class="tab" data-view="screener-host" type="button">Screener <span class="nbdg">BUY / SELL</span></button>
+ <button class="tab" data-view="paper-host" type="button">Paper Trading</button>
+ <button class="tab" data-view="premarket-host" type="button">Pre-Market &amp; Gaps</button>
+</nav>
 </div>
 <div id="boot">Loading the dashboard…</div>
 <div class="section" id="smart-host"></div>
@@ -165,6 +179,12 @@ html.dark{filter:invert(.92) hue-rotate(180deg)}
 <div class="section" id="sector-host"></div>
 <div class="divider"></div>
 <div class="section" id="lab-host"></div>
+<div class="divider"></div>
+<div class="section" id="screener-host"></div>
+<div class="divider"></div>
+<div class="section" id="paper-host"></div>
+<div class="divider"></div>
+<div class="section" id="premarket-host"></div>
 <script>
 async function mount(hostId, url) {
   const html = await (await fetch(url, {cache: "no-store"})).text();
@@ -277,11 +297,32 @@ window.RT = {};
   setInterval(() => { if (m.classList.contains("on") || (S && S.mode === "angel" && S.state !== "live")) refresh(); }, 3000);
   setInterval(refresh, 30000);
 })();
+(function navMenu() {
+  const nav = document.getElementById("nav");
+  const hosts = ["smart-host", "sector-host", "lab-host", "screener-host", "paper-host", "premarket-host"];
+  window.switchView = v => {
+    nav.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.view === v));
+    hosts.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = (v === "all" || v === id) ? "block" : "none";
+    });
+    document.querySelectorAll(".divider").forEach(d => d.style.display = v === "all" ? "block" : "none");
+  };
+  nav.addEventListener("click", e => {
+    const b = e.target.closest("[data-view]");
+    if (!b) return;
+    window.switchView(b.dataset.view);
+    window.scrollTo({top: 0, behavior: "smooth"});
+  });
+})();
 (async () => {
   await mount("smart-host", "/smart.html");
   document.getElementById("boot").remove();
   await mount("sector-host", "/sector.html");
   await mount("lab-host", "/lab.html");
+  await mount("screener-host", "/screener.html");
+  await mount("paper-host", "/paper.html");
+  await mount("premarket-host", "/premarket.html");
 })();
 </script>
 </body>

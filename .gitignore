@@ -6,4 +6,5 @@ data/
 # your own API keys never leave your computer
 settings.json
 secrets.json
+whatsapp_settings.json
 .env

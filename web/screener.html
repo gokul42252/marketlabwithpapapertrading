@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Market Lab — Screener</title>
+<style>
+:root{--bg:#F1F4FD;--card:#fff;--ink:#253040;--mut:#717A89;--line:#EAEBF1;--buy:#008F75;--buy-bg:#E0F2EE;--sell:#D64D4D;--sell-bg:#FFECEC;--acc:#3F5BD9;--acc-bg:#E8ECFC}
+html,body{margin:0;padding:14px 22px 32px;font:13px/1.45 Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg)}
+.wrap{max-width:1600px;margin:0 auto}
+.hd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.hd h2{margin:0;font:800 20px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;letter-spacing:-.02em}
+.sub{color:var(--mut);font-size:12.5px}
+.acts{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{font:600 12.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;border:1px solid #cbd5e1;background:#fff;color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
+.btn:hover{border-color:#94a3b8}
+.btn.on{background:#fef3c7;border-color:#f59e0b;color:#92400e}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:disabled{opacity:.55;cursor:default}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:11px 14px}
+.kpi .l{font:700 10.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.kpi .v{font:800 21px "JetBrains Mono",monospace;margin-top:3px}
+.kpi.buy .v{color:var(--buy)}
+.kpi.sell .v{color:var(--sell)}
+.bar{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:10px 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:#f8fafc;color:var(--ink);border-radius:7px;padding:5px 10px;font:600 12px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;cursor:pointer}
+.pill.on{background:var(--ink);border-color:var(--ink);color:#fff}
+select,input[type=text]{font:12.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;border:1px solid #cbd5e1;border-radius:7px;padding:6px 9px;background:#fff;color:var(--ink)}
+.chk{display:flex;align-items:center;gap:5px;font:600 12px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;cursor:pointer}
+.conf{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:11px 14px;margin-bottom:14px;display:none}
+.conf.on{display:block}
+.conf h3{margin:0 0 8px;font:700 13px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;display:flex;align-items:center;gap:6px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;background:#f8fafc;cursor:pointer}
+.chip:hover{filter:brightness(.97)}
+.chip b{font-family:"JetBrains Mono",monospace}
+.chip.BUY{border-color:#86efac;background:#f0fdf4}
+.chip.SELL{border-color:#fca5a5;background:#fef2f2}
+.catbox{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:14px;margin-bottom:14px;display:none}
+.catbox.on{display:block}
+.catgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;margin-top:10px}
+.citem{border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:#f8fafc}
+.citem .top{display:flex;justify-content:space-between;gap:6px;font-weight:700;font-size:12.5px}
+.citem .d{font-size:11.5px;color:var(--mut);margin-top:3px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:1180px){.cols{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.ph{padding:11px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);font:800 14px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif}
+.panel.buy .ph{background:#f0fdf4;color:var(--buy)}
+.panel.sell .ph{background:#fef2f2;color:var(--sell)}
+.tblwrap{overflow:auto;max-height:560px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{position:sticky;top:0;background:#f8fafc;color:var(--mut);font:700 10.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:8px 9px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:2}
+td{padding:7px 9px;border-bottom:1px solid #f1f5f9;white-space:nowrap}
+tr:hover td{background:#f8fafc}
+.symbtn{border:0;background:none;padding:0;font:700 12.5px "JetBrains Mono",monospace;color:var(--acc);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.pinbtn{border:0;background:none;cursor:pointer;font-size:14px;padding:0 3px;color:#cbd5e1}
+.pinbtn.on{color:#f59e0b}
+.mono{font-family:"JetBrains Mono",monospace}
+.bdg{display:inline-block;font:700 10px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;padding:2px 6px;border-radius:5px;background:#e2e8f0;color:#334155}
+.bdg.tf{background:var(--acc-bg);color:#1d4ed8}
+.bdg.cat{background:#f1f5f9;color:#475569}
+.st-ACTIVE{background:#e0f2fe;color:#0369a1}
+.st-TARGET{background:#dcfce7;color:#15803d}
+.st-STOP{background:#fee2e2;color:#b91c1c}
+.pos{color:var(--buy);font-weight:600}
+.neg{color:var(--sell);font-weight:600}
+.empty{padding:28px;text-align:center;color:var(--mut)}
+.tcell{display:flex;gap:4px;align-items:center}
+.qinp{width:50px;padding:2px 5px;font:11px "JetBrains Mono",monospace;border:1px solid #cbd5e1;border-radius:5px;background:#fff;color:var(--ink)}
+.tbtn{border:1px solid;border-radius:5px;padding:2px 7px;font:700 11px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;cursor:pointer}
+.tbtn.buy{background:#dcfce7;border-color:#86efac;color:#15803d}
+.tbtn.sell{background:#fee2e2;border-color:#fca5a5;color:#b91c1c}
+.tbtn:disabled{opacity:.55;cursor:default}
+/* Chart & Research Detail modal */
+#cmod{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.55);padding:16px}
+#cmod.on{display:flex}
+#cmod .mbox{width:min(1040px,100%);max-height:92vh;overflow-y:auto;background:#fff;border-radius:14px;box-shadow:0 30px 80px -25px rgba(0,0,0,.55)}
+#cmod .mhd{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:11px 16px;border-bottom:1px solid var(--line);background:#f8fafc}
+#cmod .mhd h3{margin:0;font:800 16px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;flex:1}
+#cmod .mx{border:0;background:none;font-size:22px;cursor:pointer;color:var(--mut);padding:2px 8px}
+#cmod .mstats{display:flex;gap:14px;flex-wrap:wrap;padding:9px 16px;border-bottom:1px solid var(--line);font-size:12.5px}
+#chart-area{height:380px;width:100%}
+#cm-res{padding:14px 16px;border-top:1px solid var(--line);background:#f8fafc}
+.res-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
+.res-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12px}
+.res-card h4{margin:0 0 6px;font:700 11px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.res-kv{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.res-kv div span{display:block;color:var(--mut);font-size:11px}
+.res-kv div b{font-family:"JetBrains Mono",monospace;font-size:12.5px}
+.res-sw{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+@media (max-width:720px){.res-sw{grid-template-columns:1fr}}
+.res-sw ul{margin:4px 0 0;padding-left:16px}
+.res-sw li{margin:2px 0}
+tr[data-open]{cursor:pointer}
+/* WhatsApp modal */
+#wmod{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.55);padding:20px}
+#wmod.on{display:flex}
+#wmod .mbox{width:min(540px,100%);background:#fff;border-radius:14px;box-shadow:0 30px 80px -25px rgba(0,0,0,.55);overflow:hidden}
+#wmod .mhd{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:#f0fdf4;color:var(--buy)}
+#wmod .mhd h3{margin:0;font:800 16px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;flex:1}
+#wmod .mx{border:0;background:none;font-size:22px;cursor:pointer;color:var(--mut);padding:2px 8px}
+#wmod .mbody{padding:16px;display:flex;flex-direction:column;gap:10px}
+#wmod label{display:block;font:600 12px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;margin-bottom:3px}
+#wmod input[type=text],#wmod input[type=password],#wmod select{width:100%;box-sizing:border-box;font:13px "JetBrains Mono",monospace;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px}
+#wmod .steps{background:#f8fafc;border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:12px;color:#334155}
+#wmod .steps ol{margin:4px 0 0;padding-left:18px}
+#wmod .wmsg{font-size:12px;border-radius:8px;padding:8px 10px;display:none}
+#wmod .wmsg.ok{display:block;background:#dcfce7;color:#15803d}
+#wmod .wmsg.err{display:block;background:#fee2e2;color:#b91c1c}
+.btn.wa-on{background:#dcfce7;border-color:#22c55e;color:#15803d}
+/* Zerodha / Sharekhan style Paper Order Ticket modal */
+#omod{position:fixed;inset:0;z-index:320;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.55);padding:16px}
+#omod.on{display:flex}
+#omod .mbox{width:min(460px,100%);background:#fff;border-radius:12px;box-shadow:0 30px 80px -25px rgba(0,0,0,.55);overflow:hidden}
+#omod .ohd{padding:13px 16px;color:#fff;display:flex;align-items:center;gap:10px;background:#3F5BD9}
+#omod.sell .ohd{background:#D64D4D}
+#omod .ohd h3{margin:0;font:800 15px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;flex:1}
+#omod .oswitch{display:flex;background:rgba(255,255,255,.2);border-radius:7px;padding:2px}
+#omod .oswitch button{border:0;background:transparent;color:#fff;font:700 11px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;padding:4px 9px;border-radius:5px;cursor:pointer}
+#omod .oswitch button.on{background:#fff;color:#141a26}
+#omod .obody{padding:15px 16px;display:flex;flex-direction:column;gap:11px}
+#omod .ogrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#omod label{display:block;font:600 11.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;color:var(--mut);margin-bottom:3px}
+#omod input[type=number],#omod select{width:100%;box-sizing:border-box;font:600 13px "JetBrains Mono",monospace;border:1px solid #cbd5e1;border-radius:7px;padding:7px 9px}
+#omod .ofoot{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;background:#f8fafc;border-top:1px solid var(--line);gap:10px}
+#omod .oval{font:700 12.5px "JetBrains Mono",monospace;color:var(--ink)}
+#omod .obtn{border:0;border-radius:8px;padding:8px 16px;font:700 13px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;color:#fff;background:#3F5BD9;cursor:pointer}
+#omod.sell .obtn{background:#D64D4D}
+#omod .omsg{font-size:12px;color:#b91c1c;display:none}
+#omod .omsg.on{display:block}
+/* Market closed dialog */
+#mclosed{position:fixed;inset:0;z-index:340;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.55);padding:16px}
+#mclosed.on{display:flex}
+#mclosed .mbox{width:min(400px,100%);background:#fff;border-radius:12px;box-shadow:0 30px 80px -25px rgba(0,0,0,.55);overflow:hidden}
+#mclosed .mhd{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:#fef2f2;color:#b91c1c}
+#mclosed .mhd h3{margin:0;font:800 15px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;flex:1}
+#mclosed .mx{border:0;background:none;font-size:22px;cursor:pointer;color:var(--mut);padding:2px 8px}
+#mclosed .mbody{padding:16px;font-size:13.5px;color:#334155;line-height:1.5}
+#mclosed .ofoot{display:flex;justify-content:flex-end;padding:10px 16px;background:#f8fafc;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hd">
+    <div>
+      <h2>TradingView-Style Screener &amp; Auto Buy/Sell List</h2>
+      <div class="sub" id="meta">Scanning 5m, 15m &amp; 1d across NSE stocks — automatically logs new BUY &amp; SELL setups.</div>
+    </div>
+    <div class="acts">
+      <button class="btn" id="btn-wa" type="button">WhatsApp: OFF</button>
+      <button class="btn" id="btn-alert" type="button">Alerts: OFF</button>
+      <button class="btn" id="btn-csv" type="button">Export CSV</button>
+      <button class="btn" id="btn-cat" type="button">View All Strategies</button>
+      <button class="btn" id="btn-clear" type="button">Clear List</button>
+      <button class="btn p" id="btn-scan" type="button">Scan Now</button>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="l">Total Signals</div><div class="v" id="k-tot">0</div></div>
+    <div class="kpi buy"><div class="l">Buy Setups</div><div class="v" id="k-buy">0</div></div>
+    <div class="kpi sell"><div class="l">Sell Setups</div><div class="v" id="k-sell">0</div></div>
+    <div class="kpi"><div class="l">Confluence (2+ Strats)</div><div class="v" id="k-conf">0</div></div>
+    <div class="kpi"><div class="l">Tracked Win Rate</div><div class="v" id="k-wr">—</div></div>
+  </div>
+
+  <div class="catbox" id="catbox">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <b>All Built-in Screener Strategies (Trend · Momentum · Breakout · SMC · Volume · Candle)</b>
+      <span class="sub" id="cat-count"></span>
+    </div>
+    <div class="catgrid" id="catgrid"></div>
+  </div>
+
+  <div class="bar">
+    <div class="seg" id="tf-seg">
+      <button class="pill" data-tf="ALL" type="button">All TF</button>
+      <button class="pill on" data-tf="15m" type="button">15m</button>
+      <button class="pill" data-tf="30m" type="button">30m</button>
+      <button class="pill" data-tf="1h" type="button">1h</button>
+    </div>
+    <div class="seg" id="cat-seg">
+      <button class="pill on" data-cat="ALL" type="button">All Categories</button>
+      <button class="pill" data-cat="COMBO" type="button">★ Top 10 Combo</button>
+      <button class="pill" data-cat="Trend" type="button">Trend</button>
+      <button class="pill" data-cat="Momentum" type="button">Momentum</button>
+      <button class="pill" data-cat="Breakout" type="button">Breakout</button>
+      <button class="pill" data-cat="NEAR" type="button">Near Breakout</button>
+      <button class="pill" data-cat="SMC" type="button">SMC</button>
+      <button class="pill" data-cat="Volume" type="button">Volume</button>
+      <button class="pill" data-cat="Candle" type="button">Candle</button>
+    </div>
+    <select id="strat-sel"><option value="ALL">All Strategies</option></select>
+    <input type="text" id="q" placeholder="Search symbol (e.g. RELIANCE)">
+    <label class="chk"><input type="checkbox" id="fno"> F&amp;O Only</label>
+    <label class="chk"><input type="checkbox" id="pinned-only"> ★ Pinned Only</label>
+  </div>
+
+  <div class="conf" id="confbox">
+    <h3>Multi-Strategy Confluence <span class="sub">(2+ strategies triggered on the same stock &amp; direction · click to open chart)</span></h3>
+    <div class="chips" id="conf-chips"></div>
+  </div>
+
+  <div class="cols">
+    <div class="panel buy">
+      <div class="ph"><span>BUY LIST (Long Trades)</span><span id="buy-cnt">0</span></div>
+      <div class="tblwrap">
+        <table>
+          <thead><tr><th></th><th>Symbol</th><th>Paper Trade</th><th>TF</th><th>Strategy</th><th>Status</th><th>LTP</th><th>Entry</th><th>Stop</th><th>Target</th><th>RSI</th><th>RVOL</th><th>Chg%</th><th>Best Entry</th></tr></thead>
+          <tbody id="tb-buy"><tr><td colspan="14" class="empty">Waiting for initial scan…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="panel sell">
+      <div class="ph"><span>SELL LIST (Short Trades)</span><span id="sell-cnt">0</span></div>
+      <div class="tblwrap">
+        <table>
+          <thead><tr><th></th><th>Symbol</th><th>Paper Trade</th><th>TF</th><th>Strategy</th><th>Status</th><th>LTP</th><th>Entry</th><th>Stop</th><th>Target</th><th>RSI</th><th>RVOL</th><th>Chg%</th><th>Best Entry</th></tr></thead>
+          <tbody id="tb-sell"><tr><td colspan="14" class="empty">Waiting for initial scan…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="mclosed" role="dialog" aria-modal="true">
+  <div class="mbox">
+    <div class="mhd">
+      <h3>Market Closed</h3>
+      <button class="mx" id="mc-close" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="mbody" id="mc-msg">Not in trading hours. Paper orders can only be placed when the market is open (09:15–15:30 IST, Mon–Fri).</div>
+    <div class="ofoot"><button class="btn p" id="mc-ok" type="button">OK</button></div>
+  </div>
+</div>
+
+<div id="cmod" role="dialog" aria-modal="true">
+  <div class="mbox">
+    <div class="mhd">
+      <h3 id="cm-title">Chart</h3>
+      <div class="seg" id="cm-tfs">
+        <button class="pill" data-cmtf="15m" type="button">15m</button>
+        <button class="pill" data-cmtf="30m" type="button">30m</button>
+        <button class="pill" data-cmtf="1h" type="button">1h</button>
+        <button class="pill" data-cmtf="1d" type="button">1d</button>
+      </div>
+      <button class="btn" id="cm-smart" type="button">Open in Smart Money ↗</button>
+      <button class="mx" id="cm-close" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="mstats" id="cm-stats"></div>
+    <div id="chart-area"></div>
+    <div id="cm-res"><div class="sub">Loading company details…</div></div>
+  </div>
+</div>
+
+<div id="wmod" role="dialog" aria-modal="true">
+  <div class="mbox">
+    <div class="mhd">
+      <h3>WhatsApp BUY Signal Alerts (CallMeBot)</h3>
+      <button class="mx" id="wm-close" type="button" aria-label="Close">×</button>
+    </div>
+    <form class="mbody" id="wa-form">
+      <div class="steps">
+        <b>Quick 1-minute setup (free):</b>
+        <ol>
+          <li>Follow <a href="https://www.callmebot.com/blog/free-api-whatsapp-messages/" target="_blank" rel="noopener">CallMeBot's WhatsApp setup</a> to send the opt-in message and get your API key.</li>
+          <li>Enter your WhatsApp phone number (with country code, e.g. <code>+919876543210</code>) and API key below.</li>
+          <li>Click <b>Send Test</b> to verify, then enable alerts. Saved locally in <code>data/whatsapp_settings.json</code>.</li>
+        </ol>
+      </div>
+      <div>
+        <label for="wa-phone">WhatsApp Number (with country code)</label>
+        <input type="text" id="wa-phone" placeholder="+919876543210">
+      </div>
+      <div>
+        <label for="wa-key">CallMeBot API Key</label>
+        <input type="password" id="wa-key" placeholder="Enter API key (leave blank to keep saved)">
+      </div>
+      <div>
+        <label for="wa-mode">Notify On</label>
+        <select id="wa-mode">
+          <option value="confluence">2+ Strategy Confluence BUY (Recommended — less noise)</option>
+          <option value="all">All New BUY Signals</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
+        <label class="chk"><input type="checkbox" id="wa-tf-5m" checked> 5m</label>
+        <label class="chk"><input type="checkbox" id="wa-tf-15m" checked> 15m</label>
+        <label class="chk"><input type="checkbox" id="wa-tf-1d" checked> 1d</label>
+        <label class="chk"><input type="checkbox" id="wa-fno"> F&amp;O Only</label>
+      </div>
+      <label class="chk"><input type="checkbox" id="wa-en"> Enable automatic WhatsApp BUY notifications</label>
+      <div class="wmsg" id="wa-msg"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
+        <button class="btn" id="wa-test" type="button">Send Test</button>
+        <button class="btn p" id="wa-save" type="submit">Save Settings</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="omod" role="dialog" aria-modal="true">
+  <div class="mbox">
+    <div class="ohd">
+      <h3 id="om-title">BUY RELIANCE · NSE</h3>
+      <div class="oswitch">
+        <button id="om-b" type="button">BUY</button>
+        <button id="om-s" type="button">SELL</button>
+      </div>
+      <button class="mx" id="om-close" type="button" style="color:#fff" aria-label="Close">×</button>
+    </div>
+    <form id="om-form">
+      <div class="obody">
+        <div class="ogrid">
+          <div>
+            <label for="om-prod">Product Type</label>
+            <select id="om-prod">
+              <option value="MIS">MIS / Intraday (Margin)</option>
+              <option value="CNC">CNC / Delivery</option>
+            </select>
+          </div>
+          <div>
+            <label for="om-otype">Order Type</label>
+            <select id="om-otype">
+              <option value="LIMIT">LIMIT (Trade Price)</option>
+              <option value="MARKET">MARKET (Live LTP)</option>
+            </select>
+          </div>
+        </div>
+        <div class="ogrid">
+          <div>
+            <label for="om-qty">Quantity (Qty) <button id="om-autosz" type="button" style="border:1px solid #cbd5e1;background:#f8fafc;border-radius:4px;padding:1px 6px;font-size:10.5px;cursor:pointer;margin-left:4px">Auto-Size</button></label>
+            <input id="om-qty" type="number" min="1" step="1" value="1" required>
+          </div>
+          <div>
+            <label for="om-px">Trigger / Entry Price (₹)</label>
+            <input id="om-px" type="number" step="0.01" required>
+          </div>
+        </div>
+        <div class="ogrid">
+          <div>
+            <label for="om-tg">Target Price (₹)</label>
+            <input id="om-tg" type="number" step="0.01" required>
+          </div>
+          <div>
+            <label for="om-sl">Stop Loss / SL (₹)</label>
+            <input id="om-sl" type="number" step="0.01">
+          </div>
+        </div>
+        <label class="chk"><input id="om-tonly" type="checkbox" checked> Auto-exit only when Target is hit (Target Only)</label>
+        <label class="chk" style="color:#9f1d2c"><input id="om-real" type="checkbox"> Also place REAL order via Angel One SmartAPI</label>
+        <div class="omsg" id="om-err"></div>
+      </div>
+      <div class="ofoot">
+        <div class="oval" id="om-val">Order Value: ₹0</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn" id="om-cancel" type="button">Cancel</button>
+          <button class="obtn" id="om-submit" type="submit">BUY</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let pins = new Set();
+  try { pins = new Set(JSON.parse(localStorage.getItem("ml-screener-pins") || "[]")); } catch (e) {}
+  const savePins = () => { try { localStorage.setItem("ml-screener-pins", JSON.stringify([...pins])); } catch (e) {} };
+
+  const state = {
+    tf: "15m", cat: "ALL", strat: "ALL", fno: false, pinnedOnly: false,
+    q: "", catOpen: false, catalogLoaded: false, alerts: false,
+    lastData: null, seenConf: new Set(), firstLoad: true, chart: null
+  };
+
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  }
+
+  function beep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.value = 880;
+      g.gain.setValueAtTime(0.08, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + 0.26);
+    } catch (e) {}
+  }
+
+  function statusBadge(st) {
+    const s = st || "ACTIVE";
+    const cls = s === "TARGET HIT" ? "st-TARGET" : s === "STOP HIT" ? "st-STOP" : "st-ACTIVE";
+    return `<span class="bdg ${cls}">${esc(s)}</span>`;
+  }
+
+  function filterPins(list) {
+    return state.pinnedOnly ? list.filter(x => pins.has(x.sym)) : list;
+  }
+
+  function renderRows(tbody, list, side) {
+    const rows = filterPins(list);
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="14" class="empty">No ${side} signals match the current filters.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = rows.map(x => {
+      const chgCls = (x.chg_pct || 0) >= 0 ? "pos" : "neg";
+      const chgTxt = (x.chg_pct >= 0 ? "+" : "") + (x.chg_pct ?? 0).toFixed(2) + "%";
+      const isPin = pins.has(x.sym);
+      const rankBdg = x.rank ? `<span class="bdg" style="background:#fef3c7;color:#92400e;margin-right:4px">#${x.rank} · ${x.score}pt</span>` : "";
+      const tfTxt = (x.tfs && x.tfs.length > 1) ? x.tfs.join("/") : x.tf;
+      const stratTitle = (x.strategies && x.strategies.length) ? esc(x.strategies.join(" + ")) : esc(x.strategy);
+      const ltpPx = x.ltp ?? x.price;
+      const entryPx = x.trigger ?? x.price;
+      return `<tr data-open="${esc(x.sym)}" data-tf="${esc(x.tf)}" data-side="${esc(x.side)}" data-px="${entryPx}" data-st="${x.stop}" data-tg="${x.target}" data-strat="${esc(x.strategy)}">
+        <td><button class="pinbtn ${isPin ? "on" : ""}" data-pin="${esc(x.sym)}" title="Pin to watchlist" type="button">★</button></td>
+        <td>${rankBdg}<button class="symbtn" type="button">${esc(x.sym)}</button>${x.fno ? ' <span class="bdg">F&O</span>' : ""}</td>
+        <td><div class="tcell">
+          <button class="tbtn buy" data-paper-side="BUY" data-sym="${esc(x.sym)}" data-tf="${esc(x.tf)}" data-rside="${esc(x.side)}" data-px="${entryPx}" data-st="${x.stop}" data-tg="${x.target}" data-strat="${esc(x.strategy)}" data-sid="${esc(x.id || (x.sym + '|' + x.tf + '|' + x.bar_time))}" type="button">Buy</button>
+          <button class="tbtn sell" data-paper-side="SELL" data-sym="${esc(x.sym)}" data-tf="${esc(x.tf)}" data-rside="${esc(x.side)}" data-px="${entryPx}" data-st="${x.stop}" data-tg="${x.target}" data-strat="${esc(x.strategy)}" data-sid="${esc(x.id || (x.sym + '|' + x.tf + '|' + x.bar_time))}" type="button">Sell</button>
+        </div></td>
+        <td><span class="bdg tf">${esc(tfTxt)}</span></td>
+        <td title="${stratTitle}"><b>${esc(x.strategy)}</b> <span class="bdg cat">${esc(x.cat)}</span></td>
+        <td>${statusBadge(x.status)}</td>
+        <td class="mono">${Number(ltpPx).toFixed(2)}</td>
+        <td class="mono">${Number(entryPx).toFixed(2)}</td>
+        <td class="mono">${Number(x.stop).toFixed(2)}</td>
+        <td class="mono">${Number(x.target).toFixed(2)}</td>
+        <td class="mono">${x.rsi ?? "—"}</td>
+        <td class="mono">${x.rvol ?? "—"}x</td>
+        <td class="mono ${chgCls}">${chgTxt}</td>
+        <td class="mono" title="Projected best intraday entry window (60-day win rate)">${x.best_time ? `<span class="bdg" style="background:var(--acc-bg);color:var(--acc)">${esc(x.best_time)}</span>` : "—"}</td>
+      </tr>`;
+    }).join("");
+  }
+
+  function renderCatalog(cat) {
+    if (state.catalogLoaded || !cat || !cat.length) return;
+    state.catalogLoaded = true;
+    const sel = $("strat-sel");
+    cat.forEach(c => {
+      const opt = document.createElement("option");
+      opt.value = c.id;
+      opt.textContent = `${c.name} (${c.cat})`;
+      sel.appendChild(opt);
+    });
+    $("cat-count").textContent = `${cat.length} strategies active`;
+    $("catgrid").innerHTML = cat.map(c => `
+      <div class="citem">
+        <div class="top"><span>${esc(c.name)}</span><span class="bdg cat">${esc(c.cat)} · ${esc(c.tfs.join("/"))}</span></div>
+        <div class="d">${esc(c.desc)}</div>
+      </div>`).join("");
+  }
+
+  let curModal = null;
+  async function loadModalChart(sym, tf, px, stop, tgt) {
+    const area = $("chart-area");
+    area.innerHTML = '<div class="empty">Loading chart…</div>';
+    if (state.chart) { try { state.chart.remove(); } catch (e) {} state.chart = null; }
+    $("cm-tfs").querySelectorAll("[data-cmtf]").forEach(b => b.classList.toggle("on", b.dataset.cmtf === tf));
+    try {
+      const d = await (await fetch(`/api/chart?sym=${encodeURIComponent(sym)}&tf=${encodeURIComponent(tf)}`, { cache: "no-store" })).json();
+      if (!window.LightweightCharts || !d.candles || !d.candles.length) {
+        area.innerHTML = '<div class="empty">Chart data unavailable for this symbol/timeframe.</div>';
+        return;
+      }
+      area.innerHTML = "";
+      const chart = window.LightweightCharts.createChart(area, {
+        width: area.clientWidth, height: 380,
+        layout: { background: { color: "#ffffff" }, textColor: "#141a26" },
+        grid: { vertLines: { color: "#f1f5f9" }, horzLines: { color: "#f1f5f9" } },
+        timeScale: { timeVisible: tf !== "1d", secondsVisible: false },
+      });
+      state.chart = chart;
+      const series = chart.addCandlestickSeries({
+        upColor: "#008F75", downColor: "#D64D4D", borderVisible: false,
+        wickUpColor: "#008F75", wickDownColor: "#D64D4D"
+      });
+      series.setData(d.candles);
+      if (px) series.createPriceLine({ price: Number(px), color: "#3F5BD9", lineWidth: 2, title: "ENTRY" });
+      if (stop) series.createPriceLine({ price: Number(stop), color: "#D64D4D", lineWidth: 1, lineStyle: 2, title: "STOP" });
+      if (tgt) series.createPriceLine({ price: Number(tgt), color: "#008F75", lineWidth: 1, lineStyle: 2, title: "TARGET 2R" });
+      chart.timeScale().fitContent();
+    } catch (e) {
+      area.innerHTML = `<div class="empty">Error loading chart: ${esc(e.message)}</div>`;
+    }
+  }
+
+  async function loadResearch(sym) {
+    const box = $("cm-res");
+    box.innerHTML = '<div class="sub">Loading company details &amp; research note…</div>';
+    try {
+      const r = await (await fetch(`/api/research?sym=${encodeURIComponent(sym)}`, { cache: "no-store" })).json();
+      if (r.error) { box.innerHTML = `<div class="sub">${esc(r.error)}</div>`; return; }
+      const t = r.ttm || {}, tech = r.tech || {}, sw = r.swot || {};
+      const rf = (v, d = 0) => v == null || !isFinite(v) ? "—" : Number(v).toLocaleString("en-IN", { maximumFractionDigits: d });
+      const col = (r.total || 0) >= 65 ? "var(--buy)" : (r.total || 0) >= 45 ? "#d97706" : "var(--sell)";
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <div><b style="font-size:15px">${esc(r.name || sym)}</b> <span class="bdg cat">${esc(r.sector || "")}</span> <span class="bdg">${esc(r.industry || "")}</span></div>
+          <div style="font:800 14px 'JetBrains Mono',monospace;color:${col}">Score: ${r.total ?? "—"}/100 (${esc(r.grade || "")})</div>
+        </div>
+        ${(r.summary || []).length ? `<p style="margin:6px 0 0;color:#334155">${esc(r.summary[0])}</p>` : ""}
+        <div class="res-grid">
+          <div class="res-card"><h4>Valuation &amp; Range</h4><div class="res-kv">
+            <div><span>Market Cap</span><b>₹${rf(r.mcap_cr)} cr</b></div>
+            <div><span>P/E (Sector)</span><b>${rf(r.pe, 1)}× (${rf(r.sector_pe, 1)}×)</b></div>
+            <div><span>52W Low / High</span><b>₹${rf(r.low52, 1)} / ₹${rf(r.high52, 1)}</b></div>
+            <div><span>Delivery %</span><b>${rf(r.delivery, 1)}%</b></div>
+          </div></div>
+          <div class="res-card"><h4>Results &amp; Momentum</h4><div class="res-kv">
+            <div><span>12M Income</span><b>₹${rf(t.income)} cr</b></div>
+            <div><span>12M Profit</span><b>₹${rf(t.profit)} cr</b></div>
+            <div><span>1Y Return</span><b>${rf(tech.ret1y, 1)}%</b></div>
+            <div><span>RS vs Nifty (3M)</span><b>${rf(tech.rs63, 1)}</b></div>
+          </div></div>
+        </div>
+        <div class="res-sw">
+          <div class="res-card"><h4 style="color:var(--buy)">Strengths</h4><ul>${(sw.Strengths || []).slice(0, 4).map(x => `<li>${esc(x)}</li>`).join("") || "<li>—</li>"}</ul></div>
+          <div class="res-card"><h4 style="color:var(--sell)">Weaknesses</h4><ul>${(sw.Weaknesses || []).slice(0, 4).map(x => `<li>${esc(x)}</li>`).join("") || "<li>—</li>"}</ul></div>
+        </div>`;
+    } catch (e) {
+      box.innerHTML = `<div class="sub">Could not load research note: ${esc(e.message)}</div>`;
+    }
+  }
+
+  async function openChart(sym, tf, side, px, stop, tgt, strat) {
+    curModal = { sym, tf: tf || "5m", side, px, stop, tgt, strat };
+    $("cmod").classList.add("on");
+    $("cm-title").textContent = `${sym} · ${curModal.tf} · ${side || ""} ${strat || ""}`;
+    $("cm-stats").innerHTML = px ? `<span><b>Entry:</b> ${Number(px).toFixed(2)}</span><span><b>Stop:</b> ${Number(stop).toFixed(2)}</span><span><b>Target (2R):</b> ${Number(tgt).toFixed(2)}</span>` : "Click a timeframe to inspect candles.";
+    loadModalChart(sym, curModal.tf, px, stop, tgt);
+    loadResearch(sym);
+  }
+
+  $("cm-tfs").addEventListener("click", e => {
+    const b = e.target.closest("[data-cmtf]");
+    if (!b || !curModal) return;
+    curModal.tf = b.dataset.cmtf;
+    loadModalChart(curModal.sym, curModal.tf, curModal.px, curModal.stop, curModal.tgt);
+  });
+
+  $("cm-smart").addEventListener("click", () => {
+    if (!curModal) return;
+    const sym = curModal.sym;
+    $("cmod").classList.remove("on");
+    if (typeof window.switchView === "function") window.switchView("smart-host");
+    if (typeof window.openChart === "function") window.openChart(sym);
+  });
+
+  function exportCsv() {
+    if (!state.lastData) return;
+    const rows = [...filterPins(state.lastData.buy_list || []), ...filterPins(state.lastData.sell_list || [])];
+    const hdr = ["Symbol", "Side", "Timeframe", "Strategy", "Category", "Status", "Price", "Stop", "Target", "RSI", "RVOL", "ChgPct", "BestEntry", "BarTime"];
+    const lines = [hdr.join(",")].concat(rows.map(r => [
+      r.sym, r.side, r.tf, `"${r.strategy}"`, r.cat, r.status || "ACTIVE",
+      r.price, r.stop, r.target, r.rsi ?? "", r.rvol ?? "", r.chg_pct ?? "", `"${r.best_time || ""}"`, `"${r.bar_time}"`
+    ].join(",")));
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "marketlab-screener.csv";
+    a.click();
+  }
+
+  async function load() {
+    const p = new URLSearchParams({
+      tf: state.tf, cat: state.cat, strat: state.strat,
+      fno: state.fno ? "1" : "0", q: state.q
+    });
+    try {
+      const d = await (await fetch("/api/screener?" + p.toString(), { cache: "no-store" })).json();
+      state.lastData = d;
+      renderCatalog(d.catalog);
+      const buyFiltered = filterPins(d.buy_list || []);
+      const sellFiltered = filterPins(d.sell_list || []);
+      $("k-tot").textContent = buyFiltered.length + sellFiltered.length;
+      $("k-buy").textContent = buyFiltered.length;
+      $("k-sell").textContent = sellFiltered.length;
+      $("k-conf").textContent = (d.confluence || []).length;
+      $("k-wr").textContent = d.win_rate != null ? `${d.win_rate}% (${d.wins}/${d.closed_count})` : "—";
+      $("buy-cnt").textContent = buyFiltered.length;
+      $("sell-cnt").textContent = sellFiltered.length;
+      document.querySelector(".panel.buy .ph span:first-child").textContent = state.cat === "COMBO" ? "TOP 10 COMBO BUY (Ranked)" : state.cat === "NEAR" ? "NEAR BREAKOUT BUY (Forming)" : "BUY LIST (Long Trades)";
+      document.querySelector(".panel.sell .ph span:first-child").textContent = state.cat === "COMBO" ? "TOP 10 COMBO SELL (Ranked)" : state.cat === "NEAR" ? "NEAR BREAKOUT SELL (Forming)" : "SELL LIST (Short Trades)";
+
+      const scanTxt = d.scanning ? "Scanning now…" : (d.updated_at ? `Last scan: ${d.updated_at} (${d.scan_secs}s · ${d.scanned_1d} 1d + ${d.scanned_intraday} intraday)` : "Starting initial scan…");
+      $("meta").textContent = scanTxt;
+      $("btn-scan").disabled = !!d.scanning;
+      $("btn-scan").textContent = d.scanning ? "Scanning…" : "Scan Now";
+
+      const conf = d.confluence || [];
+      $("confbox").classList.toggle("on", conf.length > 0);
+      $("conf-chips").innerHTML = conf.map(c =>
+        `<div class="chip ${esc(c.side)}" data-open="${esc(c.sym)}" data-tf="${esc(c.tf)}" data-side="${esc(c.side)}"><b>${esc(c.sym)}</b> · ${esc(c.side)} · ${esc(c.tf)} · ${esc(c.strategies.join(" + "))}</div>`
+      ).join("");
+
+      // Check for new confluence alerts
+      if (!state.firstLoad && state.alerts) {
+        for (const c of conf) {
+          const key = `${c.sym}|${c.side}|${c.tf}|${c.bar_time}`;
+          if (!state.seenConf.has(key)) {
+            beep();
+            if ("Notification" in window && Notification.permission === "granted") {
+              new Notification(`Market Lab ${c.side}: ${c.sym} (${c.tf})`, { body: c.strategies.join(" + ") });
+            }
+            break;
+          }
+        }
+      }
+      conf.forEach(c => state.seenConf.add(`${c.sym}|${c.side}|${c.tf}|${c.bar_time}`));
+      state.firstLoad = false;
+
+      renderRows($("tb-buy"), d.buy_list || [], "BUY");
+      renderRows($("tb-sell"), d.sell_list || [], "SELL");
+    } catch (e) {
+      $("meta").textContent = "Error loading screener: " + e.message;
+    }
+  }
+
+  let curOrder = null;
+  let riskCfg = { capital: 100000, risk_pct: 1.0 };
+  fetch("/api/paper", { cache: "no-store" }).then(r => r.json()).then(d => {
+    if (d && d.settings) riskCfg = d.settings;
+  }).catch(() => {});
+
+  function calcAutoQty() {
+    const p = Number($("om-px").value || 0);
+    const sl = Number($("om-sl").value || 0);
+    const riskRs = (riskCfg.capital || 100000) * ((riskCfg.risk_pct || 1.0) / 100);
+    const dist = Math.abs(p - sl);
+    return dist > 0 ? Math.max(1, Math.floor(riskRs / dist)) : 1;
+  }
+
+  function syncOrderUI() {
+    if (!curOrder) return;
+    const isSell = curOrder.side === "SELL";
+    $("omod").classList.toggle("sell", isSell);
+    $("om-b").classList.toggle("on", !isSell);
+    $("om-s").classList.toggle("on", isSell);
+    $("om-title").textContent = `${curOrder.side} ${curOrder.sym} · NSE (${curOrder.tf})`;
+    $("om-submit").textContent = $("om-real").checked ? `Place REAL + Paper ${curOrder.side}` : `Place ${curOrder.side} Order`;
+    const q = Math.max(1, Number($("om-qty").value || 1));
+    const p = Number($("om-px").value || curOrder.px || 0);
+    const sl = Number($("om-sl").value || 0);
+    const tg = Number($("om-tg").value || 0);
+    const riskRs = sl > 0 ? Math.abs(p - sl) * q : 0;
+    const rewRs = tg > 0 ? Math.abs(tg - p) * q : 0;
+    $("om-val").innerHTML = `Val: ₹${(q * p).toLocaleString("en-IN", { maximumFractionDigits: 0 })}<br><span style="font-size:11px;color:var(--mut)">Risk: ₹${riskRs.toFixed(0)} · Reward: ₹${rewRs.toFixed(0)}</span>`;
+  }
+  function showMarketClosed(msg) {
+    if (msg) $("mc-msg").textContent = msg;
+    $("mclosed").classList.add("on");
+  }
+  $("mc-close").addEventListener("click", () => $("mclosed").classList.remove("on"));
+  $("mc-ok").addEventListener("click", () => $("mclosed").classList.remove("on"));
+  $("mclosed").addEventListener("click", e => { if (e.target === $("mclosed")) $("mclosed").classList.remove("on"); });
+
+  function openOrderModal(btn) {
+    if (state.lastData && state.lastData.market_open === false) {
+      showMarketClosed("Not in trading hours. Market is closed (09:15–15:30 IST, Mon–Fri).");
+      return;
+    }
+    const side = btn.dataset.paperSide;
+    const rside = btn.dataset.rside;
+    const px = Number(btn.dataset.px);
+    let stop = Number(btn.dataset.st);
+    let tgt = Number(btn.dataset.tg);
+    if (side !== rside) {
+      const risk = Math.abs(px - stop) || px * 0.015;
+      stop = side === "BUY" ? px - risk : px + risk;
+      tgt = side === "BUY" ? px + 2 * risk : px - 2 * risk;
+    }
+    const tick = v => Math.round(Number(v) * 20) / 20;
+    curOrder = {
+      btn, sym: btn.dataset.sym, tf: btn.dataset.tf, side,
+      px: tick(px), stop: tick(stop), tgt: tick(tgt),
+      strat: btn.dataset.strat, sid: btn.dataset.sid
+    };
+    $("om-prod").value = curOrder.tf === "1d" ? "CNC" : "MIS";
+    $("om-otype").value = "LIMIT";
+    $("om-px").value = curOrder.px.toFixed(2);
+    $("om-tg").value = curOrder.tgt.toFixed(2);
+    $("om-sl").value = curOrder.stop.toFixed(2);
+    $("om-qty").value = String(calcAutoQty());
+    $("om-tonly").checked = true;
+    $("om-real").checked = false;
+    $("om-err").className = "omsg";
+    syncOrderUI();
+    $("omod").classList.add("on");
+    setTimeout(() => { $("om-qty").focus(); $("om-qty").select(); }, 30);
+  }
+
+  $("om-close").addEventListener("click", () => $("omod").classList.remove("on"));
+  $("om-cancel").addEventListener("click", () => $("omod").classList.remove("on"));
+  $("omod").addEventListener("click", e => { if (e.target === $("omod")) $("omod").classList.remove("on"); });
+  $("om-b").addEventListener("click", () => { if (curOrder) { curOrder.side = "BUY"; syncOrderUI(); } });
+  $("om-s").addEventListener("click", () => { if (curOrder) { curOrder.side = "SELL"; syncOrderUI(); } });
+  $("om-autosz").addEventListener("click", () => { $("om-qty").value = String(calcAutoQty()); syncOrderUI(); });
+  $("om-real").addEventListener("change", syncOrderUI);
+  $("om-qty").addEventListener("input", syncOrderUI);
+  $("om-px").addEventListener("input", syncOrderUI);
+  $("om-sl").addEventListener("input", syncOrderUI);
+  $("om-tg").addEventListener("input", syncOrderUI);
+  $("om-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!curOrder) return;
+    const btn = $("om-submit");
+    btn.disabled = true;
+    $("om-err").className = "omsg";
+    try {
+      const otype = $("om-otype").value;
+      const qty = Number($("om-qty").value || 1);
+      const prod = $("om-prod").value;
+      const entryPx = Number($("om-px").value);
+
+      if ($("om-real").checked) {
+        const ok = window.confirm(`Confirm REAL Angel One Order:\n${curOrder.side} ${qty} ${curOrder.sym}-EQ (${prod} · ${otype} @ ${otype === "MARKET" ? "MARKET" : "₹" + entryPx})?`);
+        if (!ok) { btn.disabled = false; return; }
+        const ar = await fetch("/api/angel/order", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Requested-With": "marketlab" },
+          body: JSON.stringify({
+            confirm: true, sym: curOrder.sym, side: curOrder.side,
+            qty, product: prod, order_type: otype, price: entryPx
+          })
+        });
+        const ad = await ar.json();
+        if (!ar.ok || ad.ok === false) throw new Error("Angel One: " + (ad.error || "Order rejected"));
+      }
+
+      const r = await fetch("/api/paper/open", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Requested-With": "marketlab" },
+        body: JSON.stringify({
+          sym: curOrder.sym, side: curOrder.side, tf: curOrder.tf,
+          product: prod, order_type: otype,
+          entry: otype === "MARKET" ? null : entryPx,
+          stop: Number($("om-sl").value || 0),
+          target: Number($("om-tg").value || 0),
+          qty,
+          strategy: curOrder.strat,
+          signal_id: curOrder.sid,
+          target_only: $("om-tonly").checked
+        })
+      });
+      const d = await r.json();
+      if (!r.ok || d.ok === false) throw new Error(d.error || "Order failed");
+      if (curOrder.btn) {
+        curOrder.btn.textContent = d.already_open ? "Open ✓" : (curOrder.side === "BUY" ? "Bought ✓" : "Sold ✓");
+        curOrder.btn.disabled = true;
+      }
+      $("omod").classList.remove("on");
+      window.dispatchEvent(new CustomEvent("paper-updated"));
+    } catch (err) {
+      if (/not in trading hours|market is closed/i.test(err.message)) {
+        $("omod").classList.remove("on");
+        showMarketClosed(err.message);
+      } else {
+        $("om-err").textContent = err.message;
+        $("om-err").className = "omsg on";
+      }
+    }
+    btn.disabled = false;
+  });
+
+  document.querySelector(".wrap").addEventListener("click", e => {
+    const pinBtn = e.target.closest("[data-pin]");
+    if (pinBtn) {
+      const s = pinBtn.dataset.pin;
+      if (pins.has(s)) pins.delete(s); else pins.add(s);
+      savePins();
+      if (state.lastData) {
+        renderRows($("tb-buy"), state.lastData.buy_list || [], "BUY");
+        renderRows($("tb-sell"), state.lastData.sell_list || [], "SELL");
+      }
+      return;
+    }
+    const paperBtn = e.target.closest("[data-paper-side]");
+    if (paperBtn) {
+      e.stopPropagation();
+      openOrderModal(paperBtn);
+      return;
+    }
+    const openBtn = e.target.closest("[data-open]");
+    if (openBtn) {
+      const sym = openBtn.dataset.open;
+      if (typeof window.openChart === "function") {
+        window.openChart(sym);
+      } else {
+        openChart(sym, openBtn.dataset.tf, openBtn.dataset.side, openBtn.dataset.px, openBtn.dataset.st, openBtn.dataset.tg, openBtn.dataset.strat);
+      }
+    }
+  });
+
+  $("cm-close").addEventListener("click", () => $("cmod").classList.remove("on"));
+  $("cmod").addEventListener("click", e => { if (e.target === $("cmod")) $("cmod").classList.remove("on"); });
+
+  $("tf-seg").addEventListener("click", e => {
+    const b = e.target.closest("[data-tf]");
+    if (!b) return;
+    state.tf = b.dataset.tf;
+    $("tf-seg").querySelectorAll(".pill").forEach(x => x.classList.toggle("on", x === b));
+    load();
+  });
+
+  $("cat-seg").addEventListener("click", e => {
+    const b = e.target.closest("[data-cat]");
+    if (!b) return;
+    state.cat = b.dataset.cat;
+    $("cat-seg").querySelectorAll(".pill").forEach(x => x.classList.toggle("on", x === b));
+    load();
+  });
+
+  $("strat-sel").addEventListener("change", e => { state.strat = e.target.value; load(); });
+  $("fno").addEventListener("change", e => { state.fno = e.target.checked; load(); });
+  $("pinned-only").addEventListener("change", e => { state.pinnedOnly = e.target.checked; load(); });
+  let tmr = null;
+  $("q").addEventListener("input", e => {
+    clearTimeout(tmr);
+    tmr = setTimeout(() => { state.q = e.target.value; load(); }, 200);
+  });
+
+  $("btn-alert").addEventListener("click", async () => {
+    state.alerts = !state.alerts;
+    if (state.alerts && "Notification" in window && Notification.permission === "default") {
+      try { await Notification.requestPermission(); } catch (e) {}
+    }
+    $("btn-alert").classList.toggle("on", state.alerts);
+    $("btn-alert").textContent = state.alerts ? "Alerts: ON" : "Alerts: OFF";
+    if (state.alerts) beep();
+  });
+
+  $("btn-csv").addEventListener("click", exportCsv);
+
+  $("btn-cat").addEventListener("click", () => {
+    state.catOpen = !state.catOpen;
+    $("catbox").classList.toggle("on", state.catOpen);
+    $("btn-cat").textContent = state.catOpen ? "Hide Strategies" : "View All Strategies";
+  });
+
+  $("btn-scan").addEventListener("click", async () => {
+    $("btn-scan").disabled = true;
+    $("btn-scan").textContent = "Scanning…";
+    await fetch("/api/screener/scan", { method: "POST", headers: { "X-Requested-With": "marketlab" } });
+    setTimeout(load, 1200);
+  });
+
+  $("btn-clear").addEventListener("click", async () => {
+    await fetch("/api/screener/clear", { method: "POST", headers: { "X-Requested-With": "marketlab" } });
+    load();
+  });
+
+  // WhatsApp CallMeBot settings
+  const waMsg = (t, ok) => { const e = $("wa-msg"); e.className = "wmsg " + (ok ? "ok" : "err"); e.textContent = t; };
+  function drawWa(w) {
+    const on = !!w.enabled && !!w.has_key && !!w.phone;
+    $("btn-wa").classList.toggle("wa-on", on);
+    $("btn-wa").textContent = on ? "WhatsApp: ON" : "WhatsApp: OFF";
+    $("wa-phone").value = w.phone || "";
+    $("wa-key").placeholder = w.has_key ? `Saved (${w.apikey_masked}) — enter new key to replace` : "Enter CallMeBot API key";
+    $("wa-mode").value = w.mode || "confluence";
+    const tfs = new Set(w.tfs || ["5m", "15m", "1d"]);
+    $("wa-tf-5m").checked = tfs.has("5m");
+    $("wa-tf-15m").checked = tfs.has("15m");
+    $("wa-tf-1d").checked = tfs.has("1d");
+    $("wa-fno").checked = !!w.fno_only;
+    $("wa-en").checked = !!w.enabled;
+  }
+  async function loadWa() {
+    try { drawWa(await (await fetch("/api/screener/whatsapp", { cache: "no-store" })).json()); } catch (e) {}
+  }
+  function waPayload() {
+    const tfs = [];
+    if ($("wa-tf-5m").checked) tfs.push("5m");
+    if ($("wa-tf-15m").checked) tfs.push("15m");
+    if ($("wa-tf-1d").checked) tfs.push("1d");
+    return {
+      phone: $("wa-phone").value, apikey: $("wa-key").value,
+      mode: $("wa-mode").value, tfs, fno_only: $("wa-fno").checked, enabled: $("wa-en").checked
+    };
+  }
+  $("btn-wa").addEventListener("click", () => { $("wmod").classList.add("on"); $("wa-msg").className = "wmsg"; loadWa(); });
+  $("wm-close").addEventListener("click", () => $("wmod").classList.remove("on"));
+  $("wmod").addEventListener("click", e => { if (e.target === $("wmod")) $("wmod").classList.remove("on"); });
+  $("wa-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    try {
+      const r = await fetch("/api/screener/whatsapp", {
+        method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "marketlab" },
+        body: JSON.stringify(waPayload())
+      });
+      const d = await r.json();
+      if (!r.ok || d.ok === false) throw new Error(d.error || "Failed to save");
+      $("wa-key").value = "";
+      drawWa(d);
+      waMsg("Saved WhatsApp alert settings.", true);
+    } catch (err) { waMsg(err.message, false); }
+  });
+  $("wa-test").addEventListener("click", async () => {
+    waMsg("Sending test message via CallMeBot…", true);
+    try {
+      const r = await fetch("/api/screener/whatsapp/test", {
+        method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "marketlab" },
+        body: JSON.stringify(waPayload())
+      });
+      const d = await r.json();
+      if (!r.ok || d.ok === false) throw new Error(d.error || "Test failed");
+      $("wa-key").value = "";
+      drawWa(d);
+      waMsg("Test message sent! Check your WhatsApp.", true);
+    } catch (err) { waMsg(err.message, false); }
+  });
+
+  loadWa();
+  load();
+  setInterval(load, 15000);
+})();
+</script>
+</body>
+</html>

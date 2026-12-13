@@ -335,3 +335,65 @@ def snapshot(since=-1):
         if since < 0:
             return {s: dict(v) for s, v in HUB.items()}
         return {s: dict(v) for s, v in HUB.items() if v.get("seq", 0) > since}
+
+
+ORDER_URL = "https://apiconnect.angelone.in/rest/secure/angelbroking/order/v1/placeOrder"
+
+
+def place_order(body):
+    """Place an equity order via Angel One SmartAPI (requires explicit confirm=True)."""
+    if not body.get("confirm"):
+        raise ValueError("Explicit confirmation is required before sending a real order to Angel One.")
+    if not has_keys():
+        raise ValueError("Angel One API keys are not configured.")
+    sym = str(body.get("sym", "")).upper().strip()
+    side = str(body.get("side", "BUY")).upper().strip()
+    qty = max(1, int(body.get("qty") or 1))
+    product = "INTRADAY" if str(body.get("product", "MIS")).upper() == "MIS" else "DELIVERY"
+    otype = "MARKET" if str(body.get("order_type", "LIMIT")).upper() == "MARKET" else "LIMIT"
+    price = float(body.get("price") or 0.0)
+    if not sym or side not in ("BUY", "SELL"):
+        raise ValueError("Invalid symbol or side.")
+    if otype == "LIMIT" and price <= 0:
+        raise ValueError("Valid limit price is required for LIMIT orders.")
+
+    if _SESSION.get("day") != M.now_ist().date() or not _SESSION.get("jwt"):
+        login()
+    tm = token_map([sym])
+    if sym not in tm or sym in INDEX_TOKENS:
+        raise ValueError(f"{sym} is not an equity symbol in Angel One token map.")
+    exch, tok = tm[sym]
+
+    payload = {
+        "variety": "NORMAL",
+        "tradingsymbol": f"{sym}-EQ",
+        "symboltoken": str(tok),
+        "transactiontype": side,
+        "exchange": exch,
+        "ordertype": otype,
+        "producttype": product,
+        "duration": "DAY",
+        "price": "0" if otype == "MARKET" else f"{price:.2f}",
+        "squareoff": "0",
+        "stoploss": "0",
+        "quantity": str(qty),
+    }
+    headers = {
+        "Authorization": f"Bearer {_SESSION['jwt']}",
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "X-UserType": "USER",
+        "X-SourceID": "WEB",
+        "X-ClientLocalIP": "127.0.0.1",
+        "X-ClientPublicIP": "127.0.0.1",
+        "X-MACAddress": "00:00:00:00:00:00",
+        "X-PrivateKey": _SESSION["api_key"],
+    }
+    req = urllib.request.Request(ORDER_URL, data=json.dumps(payload).encode(), headers=headers)
+    try:
+        res = json.loads(urllib.request.urlopen(req, timeout=15).read())
+    except Exception as e:
+        raise ValueError(f"Angel One order request failed: {str(e)[:120]}")
+    if not res.get("status"):
+        raise ValueError(res.get("message") or f"Angel One rejected order ({res.get('errorcode') or 'error'})")
+    return {"ok": True, "orderid": (res.get("data") or {}).get("orderid"), "message": res.get("message", "Order placed")}

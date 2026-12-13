@@ -27,6 +27,9 @@ from lab import swing_live as SW
 from lab import research as RS
 from lab.strategies import STRATEGIES
 from lab import angel as AN
+from lab import screener as SC
+from lab import paper as PT
+from lab import premarket as PM
 
 ROOT = Path(__file__).resolve().parent
 PORT = int(os.environ.get("MARKETLAB_PORT", "8810"))
@@ -350,9 +353,10 @@ def search(q):
 
 
 def chart(sym, tf):
-    rng = {"1m": "5d", "5m": "1mo", "15m": "60d", "60m": "2y", "1d": "5y"}[tf]
+    rng = {"1m": "5d", "5m": "1mo", "15m": "60d", "30m": "60d", "60m": "2y", "1h": "2y", "1d": "5y"}[tf]
+    yv = "60m" if tf == "1h" else tf
     y = sym if sym.startswith("^") else sym + ".NS"
-    d = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval={tf}&range={rng}")["chart"]["result"][0]
+    d = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval={yv}&range={rng}")["chart"]["result"][0]
     o = d["indicators"]["quote"][0]
     df = pd.DataFrame({k: o[k] for k in ("open", "high", "low", "close", "volume")},
                       index=pd.to_datetime(d["timestamp"], unit="s", utc=True)).dropna(subset=["open", "high", "low", "close"])
@@ -378,6 +382,11 @@ class Handler(SimpleHTTPRequestHandler):
 
     def log_message(self, *a):
         pass
+
+    def end_headers(self):
+        if self.path == "/" or self.path.split("?", 1)[0].endswith(".html"):
+            self.send_header("Cache-Control", "no-store")
+        super().end_headers()
 
     def send_json(self, obj, code=200):
         body = json.dumps(obj, default=str).encode()
@@ -440,6 +449,27 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path == "/api/rt/forget":
                 AN.forget_keys()
                 return self.send_json({"ok": True, **AN.public_status()})
+            if u.path == "/api/screener/scan":
+                threading.Thread(target=SC.scan_once, kwargs={"log": lambda m: print(m, flush=True)}, daemon=True).start()
+                return self.send_json({"ok": True, "started": True})
+            if u.path == "/api/screener/clear":
+                return self.send_json(SC.clear())
+            if u.path == "/api/screener/whatsapp":
+                return self.send_json(SC.save_whatsapp(body))
+            if u.path == "/api/screener/whatsapp/test":
+                return self.send_json(SC.test_whatsapp(body))
+            if u.path == "/api/paper/open":
+                return self.send_json(PT.open_trade(body))
+            if u.path == "/api/paper/close":
+                return self.send_json(PT.close_trade(body))
+            if u.path == "/api/paper/delete":
+                return self.send_json(PT.delete_trade(body))
+            if u.path == "/api/paper/settings":
+                return self.send_json(PT.save_settings(body))
+            if u.path == "/api/paper/reset":
+                return self.send_json(PT.reset_trades())
+            if u.path == "/api/angel/order":
+                return self.send_json(AN.place_order(body))
         except ValueError as e:
             return self.send_json({"ok": False, "error": str(e)}, 400)
         except Exception as e:
@@ -490,6 +520,19 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json({**json.loads(p.read_text()), "list": list(STRATEGIES)} if p.exists() else {"error": "run python -m lab.report"})
             if u.path == "/api/lab/journal":
                 return self.send_json(LV.journal())
+            # Screener (TradingView-style strategies + auto Buy/Sell lists)
+            if u.path == "/api/screener/whatsapp":
+                return self.send_json(SC.get_whatsapp_status())
+            if u.path == "/api/paper":
+                return self.send_json(PT.snapshot())
+            if u.path == "/api/premarket":
+                return self.send_json(PM.scan())
+            if u.path == "/api/screener":
+                return self.send_json(SC.query(
+                    tf=q.get("tf", "ALL"), side=q.get("side", "ALL"),
+                    cat=q.get("cat", "ALL"), strat=q.get("strat", "ALL"),
+                    fno=q.get("fno", "0") == "1", search=q.get("q", ""),
+                ))
             # Sector Map
             if u.path == "/api/status":
                 return self.send_json({"ready": bool(L.S["indices"]) and bool(U.U["cls"]), "progress": U.U["progress"], "time": L.S["time"],
@@ -522,6 +565,8 @@ def boot():
     threading.Thread(target=F.run, kwargs={"log": log}, daemon=True).start()
     threading.Thread(target=LV.run, kwargs={"log": log}, daemon=True).start()
     threading.Thread(target=SW.run, kwargs={"log": log}, daemon=True).start()
+    threading.Thread(target=SC.run, kwargs={"log": log}, daemon=True).start()
+    threading.Thread(target=PT.run, kwargs={"log": log}, daemon=True).start()
 
     def live_symbols():
         syms = {p.stem for p in (M.DATA / "bars" / "1d").glob("*.pkl")} | set(U.U.get("list") or {}) | set(F.STATE.get("meta") or {})

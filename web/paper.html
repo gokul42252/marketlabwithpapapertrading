@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Market Lab — Paper Trading & Report</title>
+<style>
+:root{--bg:#F1F4FD;--card:#fff;--ink:#253040;--mut:#717A89;--line:#EAEBF1;--buy:#008F75;--sell:#D64D4D;--acc:#3F5BD9}
+html,body{margin:0;padding:14px 22px 32px;font:13px/1.45 Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg)}
+.wrap{max-width:1600px;margin:0 auto}
+.hd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.hd h2{margin:0;font:800 20px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;letter-spacing:-.02em}
+.sub{color:var(--mut);font-size:12.5px}
+.acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{font:600 12.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;border:1px solid #cbd5e1;background:#fff;color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
+.btn:hover{border-color:#94a3b8}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.sm{padding:4px 9px;font-size:11.5px;border-radius:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:11px 14px}
+.kpi .l{font:700 10.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.kpi .v{font:800 20px "JetBrains Mono",monospace;margin-top:3px}
+.pos{color:var(--buy)}
+.neg{color:var(--sell)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font:800 14px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;display:flex;justify-content:space-between;align-items:center}
+.formrow{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.fg{display:flex;flex-direction:column;gap:3px}
+.fg label{font:600 11px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;color:var(--mut)}
+.fg input,.fg select{font:12.5px "JetBrains Mono",monospace;border:1px solid #cbd5e1;border-radius:7px;padding:6px 9px;background:#fff;color:var(--ink);width:110px}
+.fg input.wide{width:140px}
+.msg{font-size:12px;margin-top:6px;display:none}
+.msg.ok{display:block;color:var(--buy)}
+.msg.err{display:block;color:var(--sell)}
+.grid2{display:grid;grid-template-columns:1.1fr 1fr;gap:14px;margin-bottom:14px}
+@media (max-width:1050px){.grid2{grid-template-columns:1fr}}
+.tblwrap{overflow:auto;max-height:360px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{position:sticky;top:0;background:#f8fafc;color:var(--mut);font:700 10.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:8px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 9px;border-bottom:1px solid #f1f5f9;white-space:nowrap}
+.mono{font-family:"JetBrains Mono",monospace}
+.bdg{display:inline-block;font:700 10px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;padding:2px 6px;border-radius:5px;background:#e2e8f0;color:#334155}
+.bdg.BUY{background:#E0F2EE;color:#008F75}
+.bdg.SELL{background:#FFECEC;color:#D64D4D}
+.bdg.TARGET{background:#E0F2EE;color:#008F75}
+.bdg.STOP{background:#FFECEC;color:#D64D4D}
+.bdg.MANUAL{background:#E8ECFC;color:#3F5BD9}
+.empty{padding:22px;text-align:center;color:var(--mut)}
+svg.eq{width:100%;height:190px;display:block}
+#mclosed{position:fixed;inset:0;z-index:340;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.55);padding:16px}
+#mclosed.on{display:flex}
+#mclosed .mbox{width:min(400px,100%);background:#fff;border-radius:12px;box-shadow:0 30px 80px -25px rgba(0,0,0,.55);overflow:hidden}
+#mclosed .mhd{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:#fef2f2;color:#b91c1c}
+#mclosed .mhd h3{margin:0;font:800 15px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;flex:1}
+#mclosed .mx{border:0;background:none;font-size:22px;cursor:pointer;color:var(--mut);padding:2px 8px}
+#mclosed .mbody{padding:16px;font-size:13.5px;color:#334155;line-height:1.5}
+#mclosed .ofoot{display:flex;justify-content:flex-end;padding:10px 16px;background:#f8fafc;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hd">
+    <div>
+      <h2>Paper Trading &amp; Performance Report</h2>
+      <div class="sub">Test strategies with live prices, auto-track Stop Loss / Target exits, and analyze your trading report (saved in <code>data/paper_trades.json</code>).</div>
+    </div>
+    <div class="acts">
+      <button class="btn" id="p-csv" type="button">Export Report CSV</button>
+      <button class="btn" id="p-reset" type="button">Reset History</button>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="l">Net P&amp;L</div><div class="v" id="k-net">₹0</div></div>
+    <div class="kpi"><div class="l">Realized / Unrealized</div><div class="v" id="k-ru" style="font-size:15px">₹0 / ₹0</div></div>
+    <div class="kpi"><div class="l">Win Rate</div><div class="v" id="k-wr">—</div></div>
+    <div class="kpi"><div class="l">Profit Factor</div><div class="v" id="k-pf">—</div></div>
+    <div class="kpi"><div class="l">Expectancy (Avg R)</div><div class="v" id="k-ar">—</div></div>
+    <div class="kpi"><div class="l">Max Drawdown</div><div class="v neg" id="k-dd">₹0</div></div>
+  </div>
+
+  <div class="card">
+    <h3>Quick Paper Trade &amp; Risk Settings</h3>
+    <div class="formrow">
+      <div class="fg"><label>Symbol</label><input class="wide" id="pt-sym" type="text" placeholder="RELIANCE"></div>
+      <div class="fg"><label>Side</label><select id="pt-side"><option value="BUY">BUY</option><option value="SELL">SELL</option></select></div>
+      <div class="fg"><label>Entry (blank=LTP)</label><input id="pt-ent" type="number" step="0.05" placeholder="Auto"></div>
+      <div class="fg"><label>Stop (blank=1.5%)</label><input id="pt-sl" type="number" step="0.05" placeholder="Auto"></div>
+      <div class="fg"><label>Target (blank=2R)</label><input id="pt-tg" type="number" step="0.05" placeholder="Auto"></div>
+      <div class="fg"><label>Qty (blank=Risk%)</label><input id="pt-qty" type="number" step="1" placeholder="Auto"></div>
+      <button class="btn p" id="pt-go" type="button">Place Paper Trade</button>
+
+      <div style="margin-left:auto;display:flex;gap:8px;align-items:end;flex-wrap:wrap">
+        <div class="fg"><label>Capital (₹)</label><input id="ps-cap" type="number" step="1000"></div>
+        <div class="fg"><label>Risk % / Trade</label><input id="ps-risk" type="number" step="0.1" style="width:80px"></div>
+        <button class="btn" id="ps-save" type="button">Save Risk</button>
+      </div>
+    </div>
+    <div class="msg" id="pt-msg"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card" style="margin-bottom:0">
+      <h3>Equity Curve (Cumulative Realized P&amp;L) <span class="sub" id="eq-sub"></span></h3>
+      <div id="eq-box"><div class="empty">Close at least 1 paper trade to see your equity curve.</div></div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <h3>Strategy &amp; Breakdown Report <span class="sub" id="bw-sub"></span></h3>
+      <div class="tblwrap" style="max-height:220px">
+        <table>
+          <thead><tr><th>Strategy</th><th>Trades</th><th>Win %</th><th>Avg R</th><th>Net P&amp;L</th></tr></thead>
+          <tbody id="tb-strat"><tr><td colspan="5" class="empty">No closed trades yet.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Open Paper Positions <span class="sub" id="opn-cnt">0 open</span></h3>
+    <div class="tblwrap">
+      <table>
+        <thead><tr><th>Symbol</th><th>Side</th><th>TF</th><th>Strategy</th><th>Qty</th><th>Entry</th><th>LTP</th><th>Stop</th><th>Target</th><th>Live P&amp;L</th><th>R</th><th>Opened</th><th>Action</th></tr></thead>
+        <tbody id="tb-open"><tr><td colspan="13" class="empty">No open paper positions. Click "Paper" on any Screener signal or place one above.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Closed Trade History (Analysis Log) <span class="sub" id="cls-cnt">0 closed</span></h3>
+    <div class="tblwrap">
+      <table>
+        <thead><tr><th>Symbol</th><th>Side</th><th>TF</th><th>Strategy</th><th>Qty</th><th>Entry</th><th>Exit</th><th>Result</th><th>P&amp;L (₹)</th><th>R</th><th>Closed</th><th></th></tr></thead>
+        <tbody id="tb-closed"><tr><td colspan="12" class="empty">No closed trades yet.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="mclosed" role="dialog" aria-modal="true">
+  <div class="mbox">
+    <div class="mhd">
+      <h3>Market Closed</h3>
+      <button class="mx" id="mc-close" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="mbody" id="mc-msg">Not in trading hours. Paper orders can only be placed when the market is open (09:15–15:30 IST, Mon–Fri).</div>
+    <div class="ofoot"><button class="btn p" id="mc-ok" type="button">OK</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let lastData = null;
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const inr = v => (v >= 0 ? "₹" : "-₹") + Math.abs(Number(v || 0)).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  const say = (t, ok) => { const e = $("pt-msg"); e.className = "msg " + (ok ? "ok" : "err"); e.textContent = t; };
+
+  async function post(url, body) {
+    const r = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Requested-With": "marketlab" },
+      body: JSON.stringify(body || {})
+    });
+    const d = await r.json();
+    if (!r.ok || d.ok === false) throw new Error(d.error || "Request failed");
+    return d;
+  }
+
+  function drawEquity(curve) {
+    if (!curve || !curve.length) {
+      $("eq-box").innerHTML = '<div class="empty">Close at least 1 paper trade to see your equity curve.</div>';
+      $("eq-sub").textContent = "";
+      return;
+    }
+    const vals = [0, ...curve.map(c => c.eq)];
+    const min = Math.min(...vals), max = Math.max(...vals), span = Math.max(max - min, 1);
+    const W = 520, H = 180, pad = 16;
+    const pts = vals.map((v, i) => {
+      const x = pad + (i / Math.max(vals.length - 1, 1)) * (W - 2 * pad);
+      const y = H - pad - ((v - min) / span) * (H - 2 * pad);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(" ");
+    const zeroY = H - pad - ((0 - min) / span) * (H - 2 * pad);
+    const lastEq = vals[vals.length - 1];
+    const col = lastEq >= 0 ? "#16a34a" : "#dc2626";
+    $("eq-sub").textContent = `Peak: ${inr(max)} · Latest: ${inr(lastEq)}`;
+    $("eq-box").innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="eq">
+      <line x1="${pad}" y1="${zeroY.toFixed(1)}" x2="${W - pad}" y2="${zeroY.toFixed(1)}" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+      <polyline fill="none" stroke="${col}" stroke-width="2.5" points="${pts}"/>
+    </svg>`;
+  }
+
+  function render(d) {
+    lastData = d;
+    const r = d.report || {};
+    $("ps-cap").value = d.settings?.capital ?? 100000;
+    $("ps-risk").value = d.settings?.risk_pct ?? 1.0;
+
+    const netEl = $("k-net");
+    netEl.textContent = inr(r.net_pnl);
+    netEl.className = "v " + ((r.net_pnl || 0) >= 0 ? "pos" : "neg");
+    $("k-ru").textContent = `${inr(r.realized_pnl)} / ${inr(r.unrealized_pnl)}`;
+    $("k-wr").textContent = r.win_rate != null ? `${r.win_rate}% (${r.wins}/${r.closed_count})` : "—";
+    $("k-pf").textContent = r.profit_factor != null ? r.profit_factor : "—";
+    $("k-ar").textContent = r.avg_r != null ? `${r.avg_r >= 0 ? "+" : ""}${r.avg_r}R` : "—";
+    $("k-dd").textContent = inr(-(r.max_drawdown || 0));
+
+    drawEquity(r.equity_curve || []);
+    const sides = (r.by_side || []).map(x => `${x.name}: ${inr(x.pnl)} (${x.win_rate}%)`).join(" · ");
+    $("bw-sub").textContent = sides;
+
+    const strats = r.by_strategy || [];
+    $("tb-strat").innerHTML = strats.length ? strats.map(s => `<tr>
+      <td><b>${esc(s.name)}</b></td>
+      <td class="mono">${s.trades}</td>
+      <td class="mono">${s.win_rate}%</td>
+      <td class="mono ${s.avg_r >= 0 ? "pos" : "neg"}">${s.avg_r >= 0 ? "+" : ""}${s.avg_r}R</td>
+      <td class="mono ${s.pnl >= 0 ? "pos" : "neg"}">${inr(s.pnl)}</td>
+    </tr>`).join("") : '<tr><td colspan="5" class="empty">No closed trades yet.</td></tr>';
+
+    const opn = d.open_trades || [];
+    $("opn-cnt").textContent = `${opn.length} open`;
+    $("tb-open").innerHTML = opn.length ? opn.map(t => `<tr>
+      <td class="mono"><b>${esc(t.sym)}</b></td>
+      <td><span class="bdg ${esc(t.side)}">${esc(t.side)}</span></td>
+      <td class="mono">${esc(t.tf)}</td>
+      <td>${esc(t.strategy)}</td>
+      <td class="mono">${t.qty}</td>
+      <td class="mono">${Number(t.entry).toFixed(2)}</td>
+      <td class="mono">${Number(t.ltp).toFixed(2)}</td>
+      <td class="mono">${Number(t.stop).toFixed(2)}</td>
+      <td class="mono">${Number(t.target).toFixed(2)}</td>
+      <td class="mono ${t.pnl >= 0 ? "pos" : "neg"}">${inr(t.pnl)} (${t.pct >= 0 ? "+" : ""}${t.pct}%)</td>
+      <td class="mono ${t.r >= 0 ? "pos" : "neg"}">${t.r >= 0 ? "+" : ""}${t.r}R</td>
+      <td class="mono" style="color:var(--mut)">${esc(t.opened_at)}</td>
+      <td><button class="btn sm" data-close-id="${esc(t.id)}" type="button">Close @ LTP</button> <button class="btn sm" data-del-id="${esc(t.id)}" type="button">×</button></td>
+    </tr>`).join("") : '<tr><td colspan="13" class="empty">No open paper positions.</td></tr>';
+
+    const cls = d.closed_trades || [];
+    $("cls-cnt").textContent = `${cls.length} closed`;
+    $("tb-closed").innerHTML = cls.length ? cls.map(t => {
+      const rCls = t.exit_reason === "TARGET HIT" ? "TARGET" : t.exit_reason === "STOP HIT" ? "STOP" : "MANUAL";
+      return `<tr>
+        <td class="mono"><b>${esc(t.sym)}</b></td>
+        <td><span class="bdg ${esc(t.side)}">${esc(t.side)}</span></td>
+        <td class="mono">${esc(t.tf)}</td>
+        <td>${esc(t.strategy)}</td>
+        <td class="mono">${t.qty}</td>
+        <td class="mono">${Number(t.entry).toFixed(2)}</td>
+        <td class="mono">${Number(t.exit).toFixed(2)}</td>
+        <td><span class="bdg ${rCls}">${esc(t.exit_reason)}</span></td>
+        <td class="mono ${t.pnl >= 0 ? "pos" : "neg"}">${inr(t.pnl)}</td>
+        <td class="mono ${t.r >= 0 ? "pos" : "neg"}">${t.r >= 0 ? "+" : ""}${t.r}R</td>
+        <td class="mono" style="color:var(--mut)">${esc(t.closed_at)}</td>
+        <td><button class="btn sm" data-del-id="${esc(t.id)}" type="button">×</button></td>
+      </tr>`;
+    }).join("") : '<tr><td colspan="12" class="empty">No closed trades yet.</td></tr>';
+  }
+
+  async function load() {
+    try { render(await (await fetch("/api/paper", { cache: "no-store" })).json()); } catch (e) {}
+  }
+
+  function showMarketClosed(msg) {
+    if (msg) $("mc-msg").textContent = msg;
+    $("mclosed").classList.add("on");
+  }
+  $("mc-close").addEventListener("click", () => $("mclosed").classList.remove("on"));
+  $("mc-ok").addEventListener("click", () => $("mclosed").classList.remove("on"));
+  $("mclosed").addEventListener("click", e => { if (e.target === $("mclosed")) $("mclosed").classList.remove("on"); });
+
+  $("pt-go").addEventListener("click", async () => {
+    if (lastData && lastData.market_open === false) {
+      showMarketClosed("Not in trading hours. Market is closed (09:15–15:30 IST, Mon–Fri).");
+      return;
+    }
+    try {
+      const d = await post("/api/paper/open", {
+        sym: $("pt-sym").value, side: $("pt-side").value,
+        entry: $("pt-ent").value || null, stop: $("pt-sl").value || null,
+        target: $("pt-tg").value || null, qty: $("pt-qty").value || null,
+      });
+      say(`Opened ${d.trade.side} ${d.trade.qty} ${d.trade.sym} @ ${d.trade.entry}`, true);
+      $("pt-sym").value = ""; $("pt-ent").value = ""; $("pt-sl").value = ""; $("pt-tg").value = ""; $("pt-qty").value = "";
+      load();
+    } catch (e) {
+      if (/not in trading hours|market is closed/i.test(e.message)) showMarketClosed(e.message);
+      say(e.message, false);
+    }
+  });
+
+  $("ps-save").addEventListener("click", async () => {
+    try {
+      await post("/api/paper/settings", { capital: $("ps-cap").value, risk_pct: $("ps-risk").value });
+      say("Saved capital & risk settings.", true);
+      load();
+    } catch (e) { say(e.message, false); }
+  });
+
+  $("p-reset").addEventListener("click", async () => {
+    await post("/api/paper/reset", {});
+    say("Cleared paper trading history.", true);
+    load();
+  });
+
+  $("p-csv").addEventListener("click", () => {
+    if (!lastData) return;
+    const all = [...(lastData.open_trades || []), ...(lastData.closed_trades || [])];
+    const hdr = ["Symbol", "Side", "TF", "Strategy", "Qty", "Entry", "ExitOrLTP", "Stop", "Target", "Status", "Reason", "PnL", "R", "OpenedAt", "ClosedAt"];
+    const lines = [hdr.join(",")].concat(all.map(t => [
+      t.sym, t.side, t.tf, `"${t.strategy}"`, t.qty, t.entry, t.exit ?? t.ltp, t.stop, t.target,
+      t.status, t.exit_reason || "", t.pnl, t.r, `"${t.opened_at}"`, `"${t.closed_at || ""}"`
+    ].join(",")));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" }));
+    a.download = "marketlab-paper-report.csv";
+    a.click();
+  });
+
+  document.querySelector(".wrap").addEventListener("click", async e => {
+    const c = e.target.closest("[data-close-id]");
+    if (c) { await post("/api/paper/close", { id: c.dataset.closeId }); load(); return; }
+    const d = e.target.closest("[data-del-id]");
+    if (d) { await post("/api/paper/delete", { id: d.dataset.delId }); load(); }
+  });
+
+  window.addEventListener("paper-updated", load);
+  load();
+  setInterval(load, 5000);
+})();
+</script>
+</body>
+</html>
