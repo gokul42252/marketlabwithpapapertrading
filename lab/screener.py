@@ -35,6 +35,10 @@ _STATE = {
     "best_times": {},
     "updated_at": None,
     "scanning": False,
+    "scan_phase": "",
+    "scan_done": 0,
+    "scan_total": 0,
+    "scan_pct": 0,
     "scan_secs": 0.0,
     "scanned_1d": 0,
     "scanned_intraday": 0,
@@ -757,6 +761,14 @@ def scan_once(log=None):
         if _STATE["scanning"]:
             return False
         _STATE["scanning"] = True
+    def _prog(phase, done, total):
+        pct = int(round(done / total * 100)) if total > 0 else 0
+        with _LOCK:
+            _STATE["scan_phase"] = phase
+            _STATE["scan_done"] = done
+            _STATE["scan_total"] = total
+            _STATE["scan_pct"] = min(100, max(0, pct))
+
     t0 = time.time()
     new_hits = []
     near_hits = []
@@ -771,7 +783,8 @@ def scan_once(log=None):
         if len(syms_1d) < 10:
             if log:
                 log("screener: bootstrapping 1d & 5m bars for top 50 F&O stocks (fresh data dir)...")
-            for sym in BOOTSTRAP_FNO:
+            for idx, sym in enumerate(BOOTSTRAP_FNO, 1):
+                _prog("Downloading F&O bars", idx, len(BOOTSTRAP_FNO))
                 try:
                     d1 = B.download(sym, "1d")
                     if d1 is not None and len(d1) > 0:
@@ -783,7 +796,9 @@ def scan_once(log=None):
                     pass
             syms_1d = [p.stem for p in sorted((B.ROOT / "1d").glob("*.pkl")) if p.stem not in S.SKIP]
         daily_map = {}
-        for sym in syms_1d:
+        for idx, sym in enumerate(syms_1d, 1):
+            if idx == 1 or idx % 5 == 0 or idx == len(syms_1d):
+                _prog("Scanning daily (1d)", idx, len(syms_1d))
             d = B.load(sym, "1d")
             if d is not None and len(d) > 0:
                 d = d[d.volume > 0]
@@ -797,7 +812,9 @@ def scan_once(log=None):
         syms_5m = [s for s in syms_5m if not fno_set or s in fno_set][:230]
         bar5_map = {}
         best_times_map = {}
-        for sym in syms_5m:
+        for idx, sym in enumerate(syms_5m, 1):
+            if idx == 1 or idx % 3 == 0 or idx == len(syms_5m):
+                _prog("Scanning intraday (5m/15m/30m/1h)", idx, len(syms_5m))
             df5 = B.load(sym, "5m")
             if df5 is None or len(df5) < 80:
                 continue
@@ -918,6 +935,10 @@ def query(tf="ALL", side="ALL", cat="ALL", strat="ALL", fno=False, search=""):
         meta = {
             "updated_at": _STATE["updated_at"],
             "scanning": _STATE["scanning"],
+            "scan_phase": _STATE["scan_phase"],
+            "scan_done": _STATE["scan_done"],
+            "scan_total": _STATE["scan_total"],
+            "scan_pct": _STATE["scan_pct"],
             "scan_secs": _STATE["scan_secs"],
             "scanned_1d": _STATE["scanned_1d"],
             "scanned_intraday": _STATE["scanned_intraday"],

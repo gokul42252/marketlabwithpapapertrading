@@ -167,6 +167,11 @@ tr[data-open]{cursor:pointer}
 #audmod .akpi{background:#F5F7FA;border:1px solid var(--line);border-radius:9px;padding:9px 12px}
 #audmod .akpi .l{font:700 10px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;text-transform:uppercase;color:var(--mut)}
 #audmod .akpi .v{font:800 18px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;margin-top:2px;font-variant-numeric:tabular-nums}
+.sprog{display:none;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 14px;margin-bottom:12px}
+.sprog.on{display:block}
+.sprog .ptop{display:flex;justify-content:space-between;font:600 12px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;margin-bottom:6px;color:var(--ink)}
+.sprog .ptrack{height:8px;background:#E2E8F0;border-radius:99px;overflow:hidden}
+.sprog .pfill{height:100%;width:0%;background:linear-gradient(90deg,#2563EB,#3B82F6);border-radius:99px;transition:width .35s ease}
 </style>
 </head>
 <body>
@@ -185,6 +190,11 @@ tr[data-open]{cursor:pointer}
       <button class="btn" id="btn-clear" type="button">Clear List</button>
       <button class="btn p" id="btn-scan" type="button">Scan Now</button>
     </div>
+  </div>
+
+  <div class="sprog" id="scan-prog">
+    <div class="ptop"><span id="scan-ptxt">Scanning…</span><span id="scan-ppct" class="mono">0%</span></div>
+    <div class="ptrack"><div class="pfill" id="scan-bar"></div></div>
   </div>
 
   <div class="kpis">
@@ -687,10 +697,24 @@ tr[data-open]{cursor:pointer}
       document.querySelector(".panel.buy .ph span:first-child").textContent = state.cat === "COMBO" ? "TOP 10 COMBO BUY (Ranked)" : state.cat === "NEAR" ? "NEAR BREAKOUT BUY (Forming)" : "BUY LIST (Long Trades)";
       document.querySelector(".panel.sell .ph span:first-child").textContent = state.cat === "COMBO" ? "TOP 10 COMBO SELL (Ranked)" : state.cat === "NEAR" ? "NEAR BREAKOUT SELL (Forming)" : "SELL LIST (Short Trades)";
 
-      const scanTxt = d.scanning ? "Scanning now…" : (d.updated_at ? `Last scan: ${d.updated_at} (${d.scan_secs}s · ${d.scanned_1d} 1d + ${d.scanned_intraday} intraday)` : "Starting initial scan…");
+      const pct = d.scan_pct ?? 0;
+      const phase = d.scan_phase || "Scanning…";
+      const scanTxt = d.scanning
+        ? `${phase} (${d.scan_done || 0}/${d.scan_total || 0})`
+        : (d.updated_at ? `Last scan: ${d.updated_at} (${d.scan_secs}s · ${d.scanned_1d} 1d + ${d.scanned_intraday} intraday)` : "Starting initial scan…");
       $("meta").textContent = scanTxt;
       $("btn-scan").disabled = !!d.scanning;
-      $("btn-scan").textContent = d.scanning ? "Scanning…" : "Scan Now";
+      $("btn-scan").textContent = d.scanning ? `Scanning ${pct}%` : "Scan Now";
+      $("scan-prog").classList.toggle("on", !!d.scanning);
+      if (d.scanning) {
+        $("scan-ptxt").textContent = `${phase}: ${d.scan_done || 0} / ${d.scan_total || 0}`;
+        $("scan-ppct").textContent = `${pct}%`;
+        $("scan-bar").style.width = `${pct}%`;
+        clearTimeout(window.__scFastPoll);
+        window.__scFastPoll = setTimeout(() => {
+          if (!document.querySelector("#omod.on, #wmod.on, #cmod.on, #mclosed.on, #aimod.on")) load();
+        }, 1500);
+      }
 
       const conf = d.confluence || [];
       $("confbox").classList.toggle("on", conf.length > 0);
