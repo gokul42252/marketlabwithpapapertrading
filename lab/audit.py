@@ -57,7 +57,7 @@ def _conn():
 
 
 def save_snapshot(signals, force=False, top10=None, near=None):
-    """Save only Top 10 Combo, Breakout, and Near Breakout signals every 30 min (and once at EOD), then sync to Supabase."""
+    """Save only Top 10 Combo, Top 10 Breakout, and Top 10 Near Breakout signals every 30 min (and once at EOD), then sync to Supabase."""
     global _LAST_SNAP_TS, _LAST_EOD_DATE
     now = pd.Timestamp.now(tz=M.IST)
     snap_date = now.strftime("%Y-%m-%d")
@@ -70,12 +70,21 @@ def save_snapshot(signals, force=False, top10=None, near=None):
         if ts - _LAST_SNAP_TS < 1740:  # ~29 min guard for 30-min cadence
             return {"ok": False, "skipped": "too_soon"}
 
-    combined = [s for s in (signals or []) if s.get("cat") == "Breakout"]
+    breakouts = sorted(
+        [s for s in (signals or []) if s.get("cat") == "Breakout"],
+        key=lambda x: (float(x.get("score") or x.get("conf") or 0), float(x.get("rvol") or 0), float(x.get("bar_ts") or 0)),
+        reverse=True,
+    )[:10]
+    combined = list(breakouts)
     if top10:
-        for t in top10:
+        for t in top10[:10]:
             combined.append({**t, "cat": "Top 10 Combo", "id": f"COMBO|{t.get('sym')}|{t.get('side')}|{t.get('tf')}"})
     if near:
-        for n in near:
+        near_top = sorted(
+            near,
+            key=lambda x: (float(x.get("dist_pct") or 99), -float(x.get("rvol") or 0)),
+        )[:10]
+        for n in near_top:
             combined.append({**n, "cat": "Near Breakout", "id": f"NEAR|{n.get('sym')}|{n.get('side')}|{n.get('tf')}"})
     if not combined:
         return {"ok": False, "skipped": "no_signals"}
@@ -192,7 +201,7 @@ def evaluate_day(snap_date=None, upload_sb=False, cat="ALL", side="ALL", search=
     if not upload_sb:
         cached = _DAY_CACHE.get(cache_key)
         if cached and time.time() - cached[0] < 60:
-            target_date, all_rows, all_dates, snaps, sb_history, by_bucket = cached[1:]
+            target_date, all_rows, all_dates, snaps, sb_history, heatmap_days, by_bucket = cached[1:]
             q_s = search.strip().upper()
             filtered = [
                 r for r in all_rows
@@ -216,7 +225,7 @@ def evaluate_day(snap_date=None, upload_sb=False, cat="ALL", side="ALL", search=
                 elif r["status"] == "STOP HIT": b["losses"] += 1
             strat_list = sorted(by_strat.values(), key=lambda x: (x["wins"], -x["losses"]), reverse=True)[:15]
             return {
-                "date": target_date, "dates": all_dates, "history": sb_history, "snapshots": snaps,
+                "date": target_date, "dates": all_dates, "history": sb_history, "heatmap": heatmap_days, "snapshots": snaps,
                 "total": len(filtered), "wins": wins, "losses": losses, "pending": pending,
                 "win_rate": win_rate, "correct": c_cnt, "incorrect": ic_cnt, "eod_accuracy": ea,
                 "by_bucket": by_bucket, "by_strategy": strat_list, "rows": filtered[:300],
@@ -226,6 +235,26 @@ def evaluate_day(snap_date=None, upload_sb=False, cat="ALL", side="ALL", search=
         con = _conn()
         try:
             dates = [r[0] for r in con.execute("SELECT DISTINCT snap_date FROM snapshots ORDER BY snap_date DESC").fetchall()]
+            local_days = [
+                {
+                    "date": r["snap_date"],
+                    "total": int(r["total"] or 0),
+                    "wins": int(r["wins"] or 0),
+                    "losses": int(r["losses"] or 0),
+                    "pending": max(0, int(r["total"] or 0) - int(r["wins"] or 0) - int(r["losses"] or 0)),
+                    "win_rate": round(int(r["wins"] or 0) / (int(r["wins"] or 0) + int(r["losses"] or 0)) * 100, 1)
+                    if (int(r["wins"] or 0) + int(r["losses"] or 0)) else None,
+                }
+                for r in con.execute("""
+                    SELECT snap_date,
+                           COUNT(*) AS total,
+                           SUM(CASE WHEN status = 'TARGET HIT' THEN 1 ELSE 0 END) AS wins,
+                           SUM(CASE WHEN status = 'STOP HIT' THEN 1 ELSE 0 END) AS losses
+                    FROM snapshot_signals
+                    GROUP BY snap_date
+                    ORDER BY snap_date DESC
+                """).fetchall()
+            ]
             target_date = snap_date or (dates[0] if dates else today)
             snaps = [dict(r) for r in con.execute(
                 "SELECT id, snap_time, created_at, total_count FROM snapshots WHERE snap_date = ? ORDER BY id DESC",
@@ -306,6 +335,11 @@ def evaluate_day(snap_date=None, upload_sb=False, cat="ALL", side="ALL", search=
     sb_idx = PT._sb_load("audit_dates") or {}
     sb_history = [d for d in sb_idx.get("dates", []) if isinstance(d, dict) and d.get("date")]
     sb_dates = [d["date"] for d in sb_history]
+    hm_map = {d["date"]: d for d in local_days}
+    for d in sb_history:
+        if d["date"] not in hm_map or (d.get("total", 0) > hm_map[d["date"]].get("total", 0)):
+            hm_map[d["date"]] = d
+    heatmap_days = sorted(hm_map.values(), key=lambda x: x["date"], reverse=True)
 
     # If local SQLite has no rows (e.g., after Render restart), try loading from Supabase
     if not rows:
@@ -318,7 +352,7 @@ def evaluate_day(snap_date=None, upload_sb=False, cat="ALL", side="ALL", search=
             snaps = sb_day.get("snapshots", [])
         else:
             return {
-                "date": target_date, "dates": sb_dates or dates, "history": sb_history,
+                "date": target_date, "dates": sb_dates or dates, "history": sb_history, "heatmap": heatmap_days,
                 "snapshots": [], "total": 0, "wins": 0, "losses": 0, "pending": 0,
                 "win_rate": None, "correct": 0, "incorrect": 0, "eod_accuracy": None,
                 "by_bucket": {"top10_combo": _bucket_stats([], lambda r: False),
@@ -340,8 +374,8 @@ def evaluate_day(snap_date=None, upload_sb=False, cat="ALL", side="ALL", search=
         "breakout": _bucket_stats(all_rows, lambda r: r.get("cat") == "Breakout"),
         "near_breakout": _bucket_stats(all_rows, lambda r: r.get("cat") == "Near Breakout"),
     }
-    _DAY_CACHE[cache_key] = (time.time(), target_date, all_rows, all_dates, snaps, sb_history, by_bucket)
-    _DAY_CACHE[target_date] = (time.time(), target_date, all_rows, all_dates, snaps, sb_history, by_bucket)
+    _DAY_CACHE[cache_key] = (time.time(), target_date, all_rows, all_dates, snaps, sb_history, heatmap_days, by_bucket)
+    _DAY_CACHE[target_date] = (time.time(), target_date, all_rows, all_dates, snaps, sb_history, heatmap_days, by_bucket)
 
     if upload_sb and all_rows:
         w_all = sum(1 for r in all_rows if r["status"] == "TARGET HIT")
@@ -371,6 +405,7 @@ def evaluate_day(snap_date=None, upload_sb=False, cat="ALL", side="ALL", search=
         sb_idx_ok = PT._sb_save({"dates": sb_history}, key="audit_dates")
         full_res["sb_synced"] = bool(sb_ok and sb_idx_ok)
         full_res["history"] = sb_history
+        full_res["heatmap"] = heatmap_days
         return full_res
 
     # Apply Category / Side / Search filters for the Report view
@@ -409,6 +444,7 @@ def evaluate_day(snap_date=None, upload_sb=False, cat="ALL", side="ALL", search=
         "date": target_date,
         "dates": all_dates,
         "history": sb_history,
+        "heatmap": heatmap_days,
         "snapshots": snaps,
         "total": len(filtered),
         "wins": wins,

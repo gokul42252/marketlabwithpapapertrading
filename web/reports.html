@@ -39,6 +39,22 @@ tr.click:hover td{background:#f8fafc}
 .bdg.SELL,.bdg.STOP{background:#fee2e2;color:#b91c1c}
 .bdg.OPEN{background:#e0f2fe;color:#0369a1}
 .empty{padding:24px;text-align:center;color:var(--mut)}
+.hm-wrap{padding:14px 16px 12px;overflow-x:auto}
+.hm-grid-outer{display:inline-flex;gap:8px;align-items:flex-start;min-width:100%}
+.hm-days{display:grid;grid-template-rows:repeat(7,12px);gap:3px;padding-top:18px;font:600 10px Roboto,sans-serif;color:var(--mut);user-select:none}
+.hm-days span{line-height:12px;height:12px}
+.hm-cols-wrap{display:flex;flex-direction:column;gap:5px}
+.hm-months{position:relative;height:13px;font:600 10.5px Roboto,sans-serif;color:var(--mut);user-select:none}
+.hm-months span{position:absolute;top:0;white-space:nowrap}
+.hm-grid{display:grid;grid-template-rows:repeat(7,12px);grid-auto-flow:column;grid-auto-columns:12px;gap:3px}
+.hm-cell{width:12px;height:12px;border-radius:2.5px;background:#ebedf0;border:1px solid rgba(27,31,35,.06);box-sizing:border-box;cursor:pointer;transition:transform .08s ease}
+.hm-cell:hover{transform:scale(1.18);border-color:rgba(27,31,35,.35)}
+.hm-cell.fut{background:transparent;border-color:transparent;cursor:default;pointer-events:none}
+.hm-cell.sel{outline:2px solid var(--acc);outline-offset:1px;z-index:2}
+.hm-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 16px 12px;border-top:1px solid #f1f5f9;font:11.5px Roboto,sans-serif;color:var(--mut)}
+.hm-leg{display:flex;align-items:center;gap:4px;margin-left:auto}
+.hm-leg i{display:inline-block;width:11px;height:11px;border-radius:2px;border:1px solid rgba(27,31,35,.06)}
+.hm-tip{position:fixed;z-index:9999;pointer-events:none;background:#1e293b;color:#fff;padding:6px 10px;border-radius:7px;font:11.5px/1.4 Roboto,sans-serif;box-shadow:0 6px 18px rgba(15,23,42,.25);white-space:nowrap;display:none}
 </style>
 </head>
 <body>
@@ -46,13 +62,42 @@ tr.click:hover td{background:#f8fafc}
   <div class="hd">
     <div>
       <h2>Screener Prediction Report (By Category &amp; Date)</h2>
-      <div class="sub" id="rp-meta">30-minute &amp; EOD prediction accuracy for Top 10 Combo, Breakout, and Near Breakout (synced with Supabase).</div>
+      <div class="sub" id="rp-meta">30-minute &amp; EOD prediction accuracy for Top 10 Combo, Top 10 Breakout, and Top 10 Near Breakout (synced with Supabase).</div>
     </div>
     <div class="acts">
       <button class="btn" id="rp-csv" type="button">Export CSV</button>
       <button class="btn p" id="rp-snap" type="button">Save Snapshot Now</button>
     </div>
   </div>
+
+  <div class="card">
+    <div class="ph">
+      <div>
+        <span>Prediction Activity Heatmap</span>
+        <span class="sub" id="rp-hm-sub" style="margin-left:8px;font-weight:500">0 predictions across 0 days</span>
+      </div>
+      <div class="seg" id="rp-hm-mode">
+        <button class="pill on" data-hm="count" type="button">Predictions</button>
+        <button class="pill" data-hm="wr" type="button">Win Rate %</button>
+      </div>
+    </div>
+    <div class="hm-wrap">
+      <div class="hm-grid-outer">
+        <div class="hm-days">
+          <span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span>
+        </div>
+        <div class="hm-cols-wrap">
+          <div class="hm-months" id="rp-hm-months"></div>
+          <div class="hm-grid" id="rp-hm-grid"></div>
+        </div>
+      </div>
+    </div>
+    <div class="hm-foot">
+      <span id="rp-hm-hint">Click any day square to inspect predictions for that date.</span>
+      <div class="hm-leg" id="rp-hm-leg"></div>
+    </div>
+  </div>
+  <div class="hm-tip" id="rp-hm-tip"></div>
 
   <div class="bar">
     <label style="font:600 12px Roboto,sans-serif;color:var(--mut)">Date:</label>
@@ -107,7 +152,90 @@ tr.click:hover td{background:#f8fafc}
 (() => {
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const st = { date: "", cat: "ALL", side: "ALL", q: "", last: null };
+  const st = { date: "", cat: "ALL", side: "ALL", q: "", hmMode: "count", last: null };
+
+  function isoDate(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function renderHeatmap(daysList, activeDate) {
+    const map = {};
+    let totPreds = 0, activeDays = 0, maxPreds = 1;
+    (daysList || []).forEach(b => {
+      map[b.date] = b;
+      totPreds += b.total || 0;
+      if ((b.total || 0) > 0) activeDays += 1;
+      if ((b.total || 0) > maxPreds) maxPreds = b.total;
+    });
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const end = new Date(today);
+    end.setDate(end.getDate() + (6 - end.getDay()));
+    const start = new Date(end);
+    start.setDate(start.getDate() - (53 * 7 - 1));
+
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const GREENS = ["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"];
+    const REDS = ["#fee2e2", "#fca5a5", "#ef4444", "#b91c1c"];
+    const monthLabels = [];
+    let lastMonth = -1;
+    const cells = [];
+
+    for (let w = 0; w < 53; w++) {
+      for (let d = 0; d < 7; d++) {
+        const cur = new Date(start);
+        cur.setDate(start.getDate() + w * 7 + d);
+        const ds = isoDate(cur);
+        if (d === 0 && cur.getMonth() !== lastMonth && cur <= today) {
+          lastMonth = cur.getMonth();
+          monthLabels.push(`<span style="left:${w * 15}px">${MONTHS[lastMonth]}</span>`);
+        }
+        if (cur > today) {
+          cells.push(`<div class="hm-cell fut"></div>`);
+          continue;
+        }
+        const info = map[ds];
+        let bg = GREENS[0];
+        if (info && info.total > 0) {
+          if (st.hmMode === "wr") {
+            const wr = info.win_rate;
+            if (wr == null) {
+              bg = "#cbd5e1";
+            } else if (wr >= 50) {
+              const lvl = wr >= 80 ? 4 : wr >= 65 ? 3 : wr >= 55 ? 2 : 1;
+              bg = GREENS[lvl];
+            } else {
+              const lvl = wr < 20 ? 3 : wr < 35 ? 2 : wr < 45 ? 1 : 0;
+              bg = REDS[lvl];
+            }
+          } else {
+            const lvl = Math.max(1, Math.min(4, Math.ceil((info.total / maxPreds) * 4)));
+            bg = GREENS[lvl];
+          }
+        }
+        const sel = activeDate === ds ? " sel" : "";
+        const wrTxt = info?.win_rate != null ? ` · Win ${info.win_rate}%` : "";
+        const tip = info
+          ? `${ds} · ${info.total} predictions (${info.wins}W / ${info.losses}L${info.pending ? `, ${info.pending} open` : ""})${wrTxt}`
+          : `${ds} · No predictions`;
+        cells.push(`<div class="hm-cell${sel}" data-hm-date="${ds}" data-tip="${esc(tip)}" style="background:${bg}"></div>`);
+      }
+    }
+
+    $("rp-hm-months").innerHTML = monthLabels.join("");
+    $("rp-hm-grid").innerHTML = cells.join("");
+    $("rp-hm-sub").textContent = `${totPreds} prediction${totPreds === 1 ? "" : "s"} across ${activeDays} day${activeDays === 1 ? "" : "s"}`;
+    $("rp-hm-hint").textContent = activeDate
+      ? `Showing predictions for ${activeDate} (click any square to switch dates).`
+      : "Click any day square to inspect predictions for that date.";
+
+    if (st.hmMode === "wr") {
+      $("rp-hm-leg").innerHTML = `<span>&lt;50%</span>${[...REDS].reverse().map(c => `<i style="background:${c}"></i>`).join("")}<i style="background:#cbd5e1"></i>${GREENS.slice(1).map(c => `<i style="background:${c}"></i>`).join("")}<span>&ge;80%</span>`;
+    } else {
+      $("rp-hm-leg").innerHTML = `<span>Less</span>${GREENS.map(c => `<i style="background:${c}"></i>`).join("")}<span>More</span>`;
+    }
+  }
 
   async function load() {
     const p = new URLSearchParams({ cat: st.cat, side: st.side, q: st.q });
@@ -119,6 +247,7 @@ tr.click:hover td{background:#f8fafc}
       const dates = d.dates && d.dates.length ? d.dates : (d.date ? [d.date] : []);
       sel.innerHTML = dates.map(x => `<option value="${esc(x)}" ${x === d.date ? "selected" : ""}>${esc(x)}</option>`).join("");
       if (!st.date && d.date) st.date = d.date;
+      renderHeatmap(d.heatmap || d.history || [], d.date || st.date);
 
       $("rk-tot").textContent = d.total ?? 0;
       $("rk-win").textContent = d.wins ?? 0;
@@ -185,6 +314,23 @@ tr.click:hover td{background:#f8fafc}
   }
 
   $("rp-date").addEventListener("change", e => { st.date = e.target.value; load(); });
+  $("rp-hm-mode").addEventListener("click", e => {
+    const b = e.target.closest("[data-hm]");
+    if (!b) return;
+    st.hmMode = b.dataset.hm;
+    $("rp-hm-mode").querySelectorAll(".pill").forEach(x => x.classList.toggle("on", x === b));
+    if (st.last) renderHeatmap(st.last.heatmap || st.last.history || [], st.last.date || st.date);
+  });
+  const hmTip = $("rp-hm-tip");
+  $("rp-hm-grid").addEventListener("mousemove", e => {
+    const cell = e.target.closest("[data-tip]");
+    if (!cell) { hmTip.style.display = "none"; return; }
+    hmTip.textContent = cell.dataset.tip;
+    hmTip.style.display = "block";
+    hmTip.style.left = Math.min(window.innerWidth - hmTip.offsetWidth - 10, e.clientX + 12) + "px";
+    hmTip.style.top = (e.clientY - 34) + "px";
+  });
+  $("rp-hm-grid").addEventListener("mouseleave", () => { hmTip.style.display = "none"; });
   $("rp-cat").addEventListener("click", e => {
     const b = e.target.closest("[data-cat]");
     if (!b) return;
@@ -232,6 +378,8 @@ tr.click:hover td{background:#f8fafc}
   });
 
   document.querySelector(".wrap").addEventListener("click", e => {
+    const hmPick = e.target.closest("[data-hm-date]");
+    if (hmPick) { st.date = hmPick.dataset.hmDate; load(); return; }
     const pick = e.target.closest("[data-pick-date]");
     if (pick) { st.date = pick.dataset.pickDate; load(); return; }
     const tr = e.target.closest("tr[data-sym]");
