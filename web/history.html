@@ -40,6 +40,22 @@ tr.click:hover td{background:#f8fafc}
 .bdg.SELL,.bdg.STOP{background:#fee2e2;color:#b91c1c}
 .bdg.OPEN,.bdg.MANUAL{background:#e0f2fe;color:#0369a1}
 .empty{padding:24px;text-align:center;color:var(--mut)}
+.hm-wrap{padding:14px 16px 12px;overflow-x:auto}
+.hm-grid-outer{display:inline-flex;gap:8px;align-items:flex-start;min-width:100%}
+.hm-days{display:grid;grid-template-rows:repeat(7,12px);gap:3px;padding-top:18px;font:600 10px Roboto,sans-serif;color:var(--mut);user-select:none}
+.hm-days span{line-height:12px;height:12px}
+.hm-cols-wrap{display:flex;flex-direction:column;gap:5px}
+.hm-months{position:relative;height:13px;font:600 10.5px Roboto,sans-serif;color:var(--mut);user-select:none}
+.hm-months span{position:absolute;top:0;white-space:nowrap}
+.hm-grid{display:grid;grid-template-rows:repeat(7,12px);grid-auto-flow:column;grid-auto-columns:12px;gap:3px}
+.hm-cell{width:12px;height:12px;border-radius:2.5px;background:#ebedf0;border:1px solid rgba(27,31,35,.06);box-sizing:border-box;cursor:pointer;transition:transform .08s ease}
+.hm-cell:hover{transform:scale(1.18);border-color:rgba(27,31,35,.35)}
+.hm-cell.fut{background:transparent;border-color:transparent;cursor:default;pointer-events:none}
+.hm-cell.sel{outline:2px solid var(--acc);outline-offset:1px;z-index:2}
+.hm-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 16px 12px;border-top:1px solid #f1f5f9;font:11.5px Roboto,sans-serif;color:var(--mut)}
+.hm-leg{display:flex;align-items:center;gap:4px;margin-left:auto}
+.hm-leg i{display:inline-block;width:11px;height:11px;border-radius:2px;border:1px solid rgba(27,31,35,.06)}
+.hm-tip{position:fixed;z-index:9999;pointer-events:none;background:#1e293b;color:#fff;padding:6px 10px;border-radius:7px;font:11.5px/1.4 Roboto,sans-serif;box-shadow:0 6px 18px rgba(15,23,42,.25);white-space:nowrap;display:none}
 </style>
 </head>
 <body>
@@ -54,6 +70,38 @@ tr.click:hover td{background:#f8fafc}
       <button class="btn" id="th-csv" type="button">Export History CSV</button>
     </div>
   </div>
+
+  <div class="card">
+    <div class="ph">
+      <div>
+        <span>Trade Activity Heatmap</span>
+        <span class="sub" id="hm-sub" style="margin-left:8px;font-weight:500">0 trades across 0 days</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <button class="btn sm" id="hm-clr" type="button" style="display:none">Clear Date</button>
+        <div class="seg" id="hm-mode">
+          <button class="pill on" data-hm="count" type="button">Trades</button>
+          <button class="pill" data-hm="pnl" type="button">Net P&amp;L</button>
+        </div>
+      </div>
+    </div>
+    <div class="hm-wrap">
+      <div class="hm-grid-outer">
+        <div class="hm-days">
+          <span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span>
+        </div>
+        <div class="hm-cols-wrap">
+          <div class="hm-months" id="hm-months"></div>
+          <div class="hm-grid" id="hm-grid"></div>
+        </div>
+      </div>
+    </div>
+    <div class="hm-foot">
+      <span id="hm-hint">Click any day square to filter trades for that date.</span>
+      <div class="hm-leg" id="hm-leg"></div>
+    </div>
+  </div>
+  <div class="hm-tip" id="hm-tip"></div>
 
   <div class="bar">
     <label style="font:600 12px Roboto,sans-serif;color:var(--mut)">Date:</label>
@@ -123,7 +171,93 @@ tr.click:hover td{background:#f8fafc}
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const inr = v => (v >= 0 ? "₹" : "-₹") + Math.abs(Number(v || 0)).toLocaleString("en-IN", { maximumFractionDigits: 2 });
-  const st = { date: "ALL", status: "ALL", side: "ALL", result: "ALL", q: "", last: null };
+  const st = { date: "ALL", status: "ALL", side: "ALL", result: "ALL", q: "", hmMode: "count", last: null };
+
+  function isoDate(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function renderHeatmap(heatmapDays) {
+    const map = {};
+    let totTrades = 0, activeDays = 0, maxTrades = 1, maxAbsPnl = 1;
+    (heatmapDays || []).forEach(b => {
+      map[b.date] = b;
+      totTrades += b.trades || 0;
+      if ((b.trades || 0) > 0) activeDays += 1;
+      if ((b.trades || 0) > maxTrades) maxTrades = b.trades;
+      if (Math.abs(b.pnl || 0) > maxAbsPnl) maxAbsPnl = Math.abs(b.pnl || 0);
+    });
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const todayIso = isoDate(today);
+    // Start on Sunday 52 weeks ago (53-week GitHub grid ending on current week's Saturday)
+    const end = new Date(today);
+    end.setDate(end.getDate() + (6 - end.getDay()));
+    const start = new Date(end);
+    start.setDate(start.getDate() - (53 * 7 - 1));
+
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const GREENS = ["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"];
+    const REDS = ["#fee2e2", "#fca5a5", "#ef4444", "#b91c1c"];
+    const monthLabels = [];
+    let lastMonth = -1;
+    const cells = [];
+
+    for (let w = 0; w < 53; w++) {
+      for (let d = 0; d < 7; d++) {
+        const cur = new Date(start);
+        cur.setDate(start.getDate() + w * 7 + d);
+        const ds = isoDate(cur);
+        if (d === 0 && cur.getMonth() !== lastMonth && cur <= today) {
+          lastMonth = cur.getMonth();
+          monthLabels.push(`<span style="left:${w * 15}px">${MONTHS[lastMonth]}</span>`);
+        }
+        if (cur > today) {
+          cells.push(`<div class="hm-cell fut"></div>`);
+          continue;
+        }
+        const info = map[ds];
+        let bg = GREENS[0];
+        if (info && info.trades > 0) {
+          if (st.hmMode === "pnl") {
+            const p = info.pnl || 0;
+            if (Math.abs(p) < 0.01) {
+              bg = "#cbd5e1";
+            } else {
+              const lvl = Math.min(3, Math.floor((Math.abs(p) / maxAbsPnl) * 3.99));
+              bg = p > 0 ? GREENS[lvl + 1] : REDS[lvl];
+            }
+          } else {
+            const lvl = info.trades >= 7 ? 4 : info.trades >= 4 ? 3 : info.trades >= 2 ? 2 : Math.max(1, Math.min(4, Math.ceil((info.trades / maxTrades) * 4)));
+            bg = GREENS[lvl];
+          }
+        }
+        const sel = st.date === ds ? " sel" : "";
+        const tip = info
+          ? `${ds} · ${info.trades} trade${info.trades === 1 ? "" : "s"} (${info.wins}W / ${info.losses}L${info.open ? `, ${info.open} open` : ""}) · ${inr(info.pnl)}`
+          : `${ds} · No trades`;
+        cells.push(`<div class="hm-cell${sel}" data-hm-date="${ds}" data-tip="${esc(tip)}" style="background:${bg}"></div>`);
+      }
+    }
+
+    $("hm-months").innerHTML = monthLabels.join("");
+    $("hm-grid").innerHTML = cells.join("");
+    $("hm-sub").textContent = `${totTrades} trade${totTrades === 1 ? "" : "s"} across ${activeDays} trading day${activeDays === 1 ? "" : "s"}`;
+    $("hm-clr").style.display = st.date !== "ALL" ? "inline-block" : "none";
+    $("hm-hint").textContent = st.date !== "ALL"
+      ? `Filtered to ${st.date} (click square again or "Clear Date" to show all).`
+      : "Click any day square to filter trades for that date.";
+
+    if (st.hmMode === "pnl") {
+      $("hm-leg").innerHTML = `<span>Loss</span>${[...REDS].reverse().map(c => `<i style="background:${c}"></i>`).join("")}<i style="background:#ebedf0"></i>${GREENS.slice(1).map(c => `<i style="background:${c}"></i>`).join("")}<span>Profit</span>`;
+    } else {
+      $("hm-leg").innerHTML = `<span>Less</span>${GREENS.map(c => `<i style="background:${c}"></i>`).join("")}<span>More</span>`;
+    }
+  }
 
   async function load() {
     const p = new URLSearchParams({ date: st.date, status: st.status, side: st.side, result: st.result, q: st.q });
@@ -144,6 +278,7 @@ tr.click:hover td{background:#f8fafc}
       $("hk-r").textContent = r.avg_r != null ? `${r.avg_r >= 0 ? "+" : ""}${r.avg_r}R` : "—";
       $("hk-pf").textContent = r.profit_factor != null ? r.profit_factor : "—";
       $("th-meta").textContent = `Logged on server${d.sb_configured ? " + Supabase" : ""} · Auto-updates when trades exit (Target Hit / Stop Hit / Manual).`;
+      renderHeatmap(d.heatmap || d.by_day || []);
 
       const days = d.by_day || [];
       $("hd-cnt").textContent = `${days.length} day(s)`;
@@ -197,6 +332,24 @@ tr.click:hover td{background:#f8fafc}
   }
 
   $("th-date").addEventListener("change", e => { st.date = e.target.value; load(); });
+  $("hm-clr").addEventListener("click", () => { st.date = "ALL"; load(); });
+  $("hm-mode").addEventListener("click", e => {
+    const b = e.target.closest("[data-hm]");
+    if (!b) return;
+    st.hmMode = b.dataset.hm;
+    $("hm-mode").querySelectorAll(".pill").forEach(x => x.classList.toggle("on", x === b));
+    if (st.last) renderHeatmap(st.last.heatmap || st.last.by_day || []);
+  });
+  const hmTip = $("hm-tip");
+  $("hm-grid").addEventListener("mousemove", e => {
+    const cell = e.target.closest("[data-tip]");
+    if (!cell) { hmTip.style.display = "none"; return; }
+    hmTip.textContent = cell.dataset.tip;
+    hmTip.style.display = "block";
+    hmTip.style.left = Math.min(window.innerWidth - hmTip.offsetWidth - 10, e.clientX + 12) + "px";
+    hmTip.style.top = (e.clientY - 34) + "px";
+  });
+  $("hm-grid").addEventListener("mouseleave", () => { hmTip.style.display = "none"; });
   $("th-res").addEventListener("change", e => { st.result = e.target.value; load(); });
   $("th-ref").addEventListener("click", load);
   $("th-st").addEventListener("click", e => {
@@ -242,6 +395,13 @@ tr.click:hover td{background:#f8fafc}
         body: JSON.stringify({ id: c.dataset.closeId })
       });
       window.dispatchEvent(new CustomEvent("paper-updated"));
+      load();
+      return;
+    }
+    const hmPick = e.target.closest("[data-hm-date]");
+    if (hmPick) {
+      const picked = hmPick.dataset.hmDate;
+      st.date = st.date === picked ? "ALL" : picked;
       load();
       return;
     }

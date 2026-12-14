@@ -415,12 +415,31 @@ def history_report(date="ALL", status="ALL", side="ALL", result="ALL", search=""
         cap = float(_STATE["settings"].get("capital", 100000.0))
 
     dates = sorted({str(t.get("opened_at", ""))[:10] for t in all_trades if t.get("opened_at")}, reverse=True)
+    def _group_by_day(items):
+        m = {}
+        for t in items:
+            d_str = str(t.get("opened_at", ""))[:10] or "Unknown"
+            b = m.setdefault(d_str, {"date": d_str, "trades": 0, "open": 0, "closed": 0, "wins": 0, "losses": 0, "pnl": 0.0})
+            b["trades"] += 1
+            b["pnl"] = round(b["pnl"] + float(t.get("pnl", 0.0)), 2)
+            if t.get("status") == "OPEN":
+                b["open"] += 1
+            else:
+                b["closed"] += 1
+                if float(t.get("pnl", 0.0)) > 0:
+                    b["wins"] += 1
+                else:
+                    b["losses"] += 1
+        out = []
+        for b in sorted(m.values(), key=lambda x: x["date"], reverse=True):
+            b["win_rate"] = round(b["wins"] / b["closed"] * 100, 1) if b["closed"] else None
+            out.append(b)
+        return out
+
     q = search.strip().upper()
+    no_date_filtered = []
     filtered = []
     for t in all_trades:
-        t_date = str(t.get("opened_at", ""))[:10]
-        if date != "ALL" and t_date != date:
-            continue
         if status != "ALL" and t.get("status") != status:
             continue
         if side != "ALL" and t.get("side") != side:
@@ -429,33 +448,20 @@ def history_report(date="ALL", status="ALL", side="ALL", result="ALL", search=""
             continue
         if q and q not in str(t.get("sym", "")).upper() and q not in str(t.get("strategy", "")).upper():
             continue
+        no_date_filtered.append(t)
+        t_date = str(t.get("opened_at", ""))[:10]
+        if date != "ALL" and t_date != date:
+            continue
         filtered.append(t)
 
     rep = build_report(filtered, cap)
-
-    # Daily breakdown across filtered trades
-    by_day_map = {}
-    for t in filtered:
-        d_str = str(t.get("opened_at", ""))[:10] or "Unknown"
-        b = by_day_map.setdefault(d_str, {"date": d_str, "trades": 0, "open": 0, "closed": 0, "wins": 0, "losses": 0, "pnl": 0.0})
-        b["trades"] += 1
-        b["pnl"] = round(b["pnl"] + float(t.get("pnl", 0.0)), 2)
-        if t.get("status") == "OPEN":
-            b["open"] += 1
-        else:
-            b["closed"] += 1
-            if float(t.get("pnl", 0.0)) > 0:
-                b["wins"] += 1
-            else:
-                b["losses"] += 1
-    by_day = []
-    for b in sorted(by_day_map.values(), key=lambda x: x["date"], reverse=True):
-        b["win_rate"] = round(b["wins"] / b["closed"] * 100, 1) if b["closed"] else None
-        by_day.append(b)
+    by_day = _group_by_day(filtered)
+    heatmap = _group_by_day(no_date_filtered)
 
     return {
         "dates": dates,
         "by_day": by_day,
+        "heatmap": heatmap,
         "report": rep,
         "trades": filtered,
         "sb_configured": bool(_sb_cfg()[0]),
