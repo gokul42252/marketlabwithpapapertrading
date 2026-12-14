@@ -179,9 +179,10 @@ tr[data-open]{cursor:pointer}
   <div class="hd">
     <div>
       <h2>TradingView-Style Screener &amp; Auto Buy/Sell List</h2>
-      <div class="sub" id="meta">Scanning 5m, 15m &amp; 1d across NSE stocks — automatically logs new BUY &amp; SELL setups.</div>
+      <div class="sub" id="meta">Scanning 15m, 30m &amp; 1h across NSE stocks — automatically logs new BUY &amp; SELL setups.</div>
     </div>
     <div class="acts">
+      <button class="btn" id="btn-sync" type="button">Sync to Server</button>
       <button class="btn" id="btn-eod" type="button">EOD Report</button>
       <button class="btn" id="btn-wa" type="button">WhatsApp: OFF</button>
       <button class="btn" id="btn-alert" type="button">Alerts: OFF</button>
@@ -305,10 +306,11 @@ tr[data-open]{cursor:pointer}
         <div class="akpi"><div class="l">Stop Hit</div><div class="v neg" id="ak-loss">0</div></div>
         <div class="akpi"><div class="l">EOD Accuracy</div><div class="v" id="ak-wr">—</div></div>
       </div>
+      <div class="akpis" id="ak-buckets" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))"></div>
       <div class="tblwrap" style="max-height:420px;border:1px solid var(--line);border-radius:9px">
         <table>
-          <thead><tr><th>Snap Time</th><th>Symbol</th><th>Side</th><th>TF</th><th>Strategy</th><th>Entry</th><th>Target</th><th>Stop</th><th>Outcome</th><th>Hit Time</th><th>Exit / EOD</th></tr></thead>
-          <tbody id="aud-tb"><tr><td colspan="11" class="empty">Loading report…</td></tr></tbody>
+          <thead><tr><th>Snap Time</th><th>Category</th><th>Symbol</th><th>Side</th><th>TF</th><th>Strategy</th><th>Entry</th><th>Target</th><th>Stop</th><th>Outcome</th><th>Prediction</th><th>Hit Time</th><th>Exit / EOD</th></tr></thead>
+          <tbody id="aud-tb"><tr><td colspan="13" class="empty">Loading report…</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -376,8 +378,9 @@ tr[data-open]{cursor:pointer}
         </select>
       </div>
       <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
-        <label class="chk"><input type="checkbox" id="wa-tf-5m" checked> 5m</label>
         <label class="chk"><input type="checkbox" id="wa-tf-15m" checked> 15m</label>
+        <label class="chk"><input type="checkbox" id="wa-tf-30m" checked> 30m</label>
+        <label class="chk"><input type="checkbox" id="wa-tf-1h" checked> 1h</label>
         <label class="chk"><input type="checkbox" id="wa-tf-1d" checked> 1d</label>
         <label class="chk"><input type="checkbox" id="wa-fno"> F&amp;O Only</label>
       </div>
@@ -638,7 +641,7 @@ tr[data-open]{cursor:pointer}
   }
 
   async function openChart(sym, tf, side, px, stop, tgt, strat) {
-    curModal = { sym, tf: tf || "5m", side, px, stop, tgt, strat };
+    curModal = { sym, tf: tf || "15m", side, px, stop, tgt, strat };
     $("cmod").classList.add("on");
     $("cm-title").textContent = `${sym} · ${curModal.tf} · ${side || ""} ${strat || ""}`;
     $("cm-stats").innerHTML = px ? `<span><b>Entry:</b> ${Number(px).toFixed(2)}</span><span><b>Stop:</b> ${Number(stop).toFixed(2)}</span><span><b>Target (2R):</b> ${Number(tgt).toFixed(2)}</span>` : "Click a timeframe to inspect candles.";
@@ -903,8 +906,16 @@ tr[data-open]{cursor:pointer}
   });
   $("ai-rerun").addEventListener("click", () => { if (curAiRow) runAiAnalysis(curAiRow); });
 
+  function verdictBadge(r) {
+    const v = r.verdict || "PENDING";
+    const pct = r.pnl_pct != null ? ` (${r.pnl_pct >= 0 ? "+" : ""}${Number(r.pnl_pct).toFixed(2)}%)` : "";
+    if (r.prediction_correct === true) return `<span class="bdg" style="background:var(--buy-bg);color:var(--buy)">${esc(v)}${esc(pct)}</span>`;
+    if (r.prediction_correct === false) return `<span class="bdg" style="background:var(--sell-bg);color:var(--sell)">${esc(v)}${esc(pct)}</span>`;
+    return `<span class="bdg tf">${esc(v)}</span>`;
+  }
+
   async function loadAudit(dt) {
-    $("aud-tb").innerHTML = '<tr><td colspan="11" class="empty">Evaluating against intraday bars…</td></tr>';
+    $("aud-tb").innerHTML = '<tr><td colspan="13" class="empty">Evaluating against intraday bars…</td></tr>';
     try {
       const q = dt ? `?date=${encodeURIComponent(dt)}` : "";
       const d = await (await fetch("/api/screener/audit" + q, { cache: "no-store" })).json();
@@ -915,10 +926,18 @@ tr[data-open]{cursor:pointer}
       $("ak-tot").textContent = d.total || 0;
       $("ak-win").textContent = d.wins || 0;
       $("ak-loss").textContent = d.losses || 0;
-      $("ak-wr").textContent = d.win_rate != null ? `${d.win_rate}%` : "—";
+      $("ak-wr").textContent = d.eod_accuracy != null ? `${d.eod_accuracy}%` : (d.win_rate != null ? `${d.win_rate}%` : "—");
+      const bk = d.by_bucket || {};
+      const bDefs = [["Top 10 Combo", bk.top10_combo], ["Breakout", bk.breakout], ["Near Breakout", bk.near_breakout]];
+      $("ak-buckets").innerHTML = bDefs.map(([label, st]) => {
+        const s = st || { total: 0, correct: 0, incorrect: 0, eod_accuracy: null };
+        const acc = s.eod_accuracy != null ? `${s.eod_accuracy}%` : "—";
+        return `<div class="akpi"><div class="l">${esc(label)}</div><div class="v" style="font-size:14px">${s.correct || 0}✓ / ${s.incorrect || 0}✗ <span class="sub">(${s.total || 0} · ${acc})</span></div></div>`;
+      }).join("");
       const rows = d.rows || [];
       $("aud-tb").innerHTML = rows.length ? rows.map(r => `<tr>
         <td class="mono">${esc(r.snap_time)}</td>
+        <td><span class="bdg tf">${esc(r.cat || "—")}</span></td>
         <td><b>${esc(r.sym)}</b></td>
         <td><span class="bdg" style="background:${r.side === "BUY" ? "var(--buy-bg)" : "var(--sell-bg)"};color:${r.side === "BUY" ? "var(--buy)" : "var(--sell)"}">${esc(r.side)}</span></td>
         <td><span class="bdg tf">${esc(r.tf)}</span></td>
@@ -927,13 +946,38 @@ tr[data-open]{cursor:pointer}
         <td class="mono">${Number(r.target).toFixed(2)}</td>
         <td class="mono">${Number(r.stop).toFixed(2)}</td>
         <td>${statusBadge(r.status)}</td>
+        <td>${verdictBadge(r)}</td>
         <td class="mono">${esc(r.hit_time || "—")}</td>
         <td class="mono">${r.exit_price != null ? Number(r.exit_price).toFixed(2) : "—"}</td>
-      </tr>`).join("") : '<tr><td colspan="11" class="empty">No 30-minute snapshots saved for this date yet. Click "Save Snapshot Now" or wait for market hours.</td></tr>';
+      </tr>`).join("") : '<tr><td colspan="13" class="empty">No 30-minute snapshots saved for this date yet. Click "Sync to Server" or wait for market hours.</td></tr>';
     } catch (e) {
-      $("aud-tb").innerHTML = `<tr><td colspan="11" class="empty">Error: ${esc(e.message)}</td></tr>`;
+      $("aud-tb").innerHTML = `<tr><td colspan="13" class="empty">Error: ${esc(e.message)}</td></tr>`;
     }
   }
+  $("btn-sync").addEventListener("click", async () => {
+    const b = $("btn-sync");
+    b.disabled = true;
+    b.textContent = "Syncing…";
+    try {
+      const r = await fetch("/api/screener/sync", { method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "marketlab" }, body: "{}" });
+      const d = await r.json();
+      if (d.ok) {
+        const c = d.counts || {};
+        const sbMsg = d.sb_synced ? "Supabase synced" : (d.sb_configured ? "Supabase sync failed" : "Saved locally (Supabase not configured)");
+        $("meta").textContent = `Synced ${d.count} signals (Top 10: ${c.top10_combo || 0}, Breakout: ${c.breakout || 0}, Near: ${c.near_breakout || 0}) — ${sbMsg}`;
+        b.textContent = d.sb_synced ? "Synced ✓" : "Saved Locally";
+      } else {
+        $("meta").textContent = `Sync skipped (${d.skipped || d.error || "no signals"}) — run Scan Now first.`;
+        b.textContent = "Sync to Server";
+      }
+    } catch (e) {
+      $("meta").textContent = `Sync error: ${e.message}`;
+      b.textContent = "Sync to Server";
+    } finally {
+      b.disabled = false;
+      setTimeout(() => { if (b.textContent !== "Sync to Server") b.textContent = "Sync to Server"; }, 3000);
+    }
+  });
   $("btn-eod").addEventListener("click", () => { $("audmod").classList.add("on"); loadAudit(); });
   $("aud-close").addEventListener("click", () => $("audmod").classList.remove("on"));
   $("audmod").addEventListener("click", e => { if (e.target === $("audmod")) $("audmod").classList.remove("on"); });
@@ -1160,9 +1204,10 @@ tr[data-open]{cursor:pointer}
     $("wa-phone").value = w.phone || "";
     $("wa-key").placeholder = w.has_key ? `Saved (${w.apikey_masked}) — enter new key to replace` : "Enter CallMeBot API key";
     $("wa-mode").value = w.mode || "confluence";
-    const tfs = new Set(w.tfs || ["5m", "15m", "1d"]);
-    $("wa-tf-5m").checked = tfs.has("5m");
+    const tfs = new Set(w.tfs || ["15m", "30m", "1h", "1d"]);
     $("wa-tf-15m").checked = tfs.has("15m");
+    $("wa-tf-30m").checked = tfs.has("30m");
+    $("wa-tf-1h").checked = tfs.has("1h");
     $("wa-tf-1d").checked = tfs.has("1d");
     $("wa-fno").checked = !!w.fno_only;
     $("wa-en").checked = !!w.enabled;
@@ -1172,8 +1217,9 @@ tr[data-open]{cursor:pointer}
   }
   function waPayload() {
     const tfs = [];
-    if ($("wa-tf-5m").checked) tfs.push("5m");
     if ($("wa-tf-15m").checked) tfs.push("15m");
+    if ($("wa-tf-30m").checked) tfs.push("30m");
+    if ($("wa-tf-1h").checked) tfs.push("1h");
     if ($("wa-tf-1d").checked) tfs.push("1d");
     return {
       phone: $("wa-phone").value, apikey: $("wa-key").value,

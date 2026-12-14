@@ -59,7 +59,7 @@ CATALOG = [
      "desc": "ADX > 25 with +DI/-DI alignment and 9 EMA trigger."},
     {"id": "Ichimoku Cloud", "name": "Ichimoku Cloud Breakout", "cat": "Trend", "tfs": ["5m", "15m", "1d"],
      "desc": "Tenkan > Kijun & close breaking above Kumo cloud (BUY) or below (SELL)."},
-    {"id": "Heikin-Ashi", "name": "Heikin-Ashi Momentum", "cat": "Trend", "tfs": ["5m", "15m"],
+    {"id": "Heikin-Ashi", "name": "Heikin-Ashi Momentum", "cat": "Trend", "tfs": ["15m", "30m", "1h"],
      "desc": "First no-wick Heikin-Ashi trend candle after a reversal."},
     # --- Momentum / Oscillators ---
     {"id": "RSI Extreme", "name": "RSI(14) Oversold / Overbought", "cat": "Momentum", "tfs": ["1d"],
@@ -72,66 +72,66 @@ CATALOG = [
      "desc": "Extreme 2-period RSI washout (<10 BUY) or spike (>90 SELL) with trend filter."},
     {"id": "MACD Cross", "name": "MACD Signal Cross", "cat": "Momentum", "tfs": ["5m", "15m", "1d"],
      "desc": "MACD line crossing above (BUY) or below (SELL) signal line."},
-    {"id": "VWAP Pullback", "name": "VWAP Pullback", "cat": "Momentum", "tfs": ["5m", "15m"],
+    {"id": "VWAP Pullback", "name": "VWAP Pullback", "cat": "Momentum", "tfs": ["15m", "30m", "1h"],
      "desc": "Intraday pullback to VWAP followed by a rejection candle."},
-    {"id": "VWAP Reclaim", "name": "VWAP Reclaim / Loss", "cat": "Momentum", "tfs": ["5m", "15m"],
+    {"id": "VWAP Reclaim", "name": "VWAP Reclaim / Loss", "cat": "Momentum", "tfs": ["15m", "30m", "1h"],
      "desc": "Price crossing back above VWAP (BUY) or breaking below VWAP (SELL)."},
-    {"id": "VWAP+EMA+RSI", "name": "VWAP + EMA + RSI Combo", "cat": "Momentum", "tfs": ["5m", "15m"],
+    {"id": "VWAP+EMA+RSI", "name": "VWAP + EMA + RSI Combo", "cat": "Momentum", "tfs": ["15m", "30m", "1h"],
      "desc": "Triple confluence: price vs VWAP, 9/21 EMA stack, and RSI crossing 50."},
-    {"id": "VWAP 2σ Reversion", "name": "VWAP ±2σ Band Reversion", "cat": "Momentum", "tfs": ["5m", "15m"],
+    {"id": "VWAP 2σ Reversion", "name": "VWAP ±2σ Band Reversion", "cat": "Momentum", "tfs": ["15m", "30m", "1h"],
      "desc": "Mean reversion when price stretches past ±2σ VWAP band and snaps back."},
     # --- Breakouts & Volatility ---
-    {"id": "ORB 15m", "name": "ORB 15m Breakout", "cat": "Breakout", "tfs": ["5m", "15m"],
+    {"id": "ORB 15m", "name": "ORB 15m Breakout", "cat": "Breakout", "tfs": ["15m", "30m", "1h"],
      "desc": "Opening 15-minute range high (BUY) or low (SELL) breakout."},
-    {"id": "ORB 30m", "name": "ORB 30m Breakout", "cat": "Breakout", "tfs": ["5m", "15m"],
+    {"id": "ORB 30m", "name": "ORB 30m Breakout", "cat": "Breakout", "tfs": ["15m", "30m", "1h"],
      "desc": "Opening 30-minute range high (BUY) or low (SELL) breakout."},
-    {"id": "ORB+VWAP+RVOL", "name": "ORB + VWAP + RVOL (>1.5x)", "cat": "Breakout", "tfs": ["5m", "15m"],
+    {"id": "ORB+VWAP+RVOL", "name": "ORB + VWAP + RVOL (>1.5x)", "cat": "Breakout", "tfs": ["15m", "30m", "1h"],
      "desc": "15m ORB confirmed by VWAP alignment and >= 1.5x relative volume."},
-    {"id": "Gap & Go", "name": "Gap & Go", "cat": "Breakout", "tfs": ["5m", "15m"],
+    {"id": "Gap & Go", "name": "Gap & Go", "cat": "Breakout", "tfs": ["15m", "30m", "1h"],
      "desc": "Opening gap >0.4% breaking first candle's high/low in gap direction."},
-    {"id": "Opening Drive", "name": "Opening Drive", "cat": "Breakout", "tfs": ["5m", "15m"],
+    {"id": "Opening Drive", "name": "Opening Drive", "cat": "Breakout", "tfs": ["15m", "30m", "1h"],
      "desc": "Strong first-bar directional drive (>70% body, >1 ATR)."},
-    {"id": "PDH/PDL Break", "name": "Prev Day High / Low Break", "cat": "Breakout", "tfs": ["5m", "15m"],
+    {"id": "PDH/PDL Break", "name": "Prev Day High / Low Break", "cat": "Breakout", "tfs": ["15m", "30m", "1h"],
      "desc": "Breaking above previous day high (BUY) or below previous day low (SELL)."},
     {"id": "PWH/PWL Break", "name": "Prev Week High / Low Break", "cat": "Breakout", "tfs": ["1d"],
      "desc": "Daily close breaking previous calendar week's high (BUY) or low (SELL)."},
-    {"id": "CPR Breakout", "name": "Narrow CPR Breakout", "cat": "Breakout", "tfs": ["5m", "15m"],
+    {"id": "CPR Breakout", "name": "Narrow CPR Breakout", "cat": "Breakout", "tfs": ["15m", "30m", "1h"],
      "desc": "Breakout from a narrow Central Pivot Range (<0.4% width)."},
     {"id": "BB Squeeze", "name": "Bollinger Squeeze Breakout", "cat": "Breakout", "tfs": ["5m", "15m", "1d"],
      "desc": "Bollinger Bands expanding out of Keltner squeeze."},
     {"id": "Donchian 20", "name": "20-Bar Donchian Breakout", "cat": "Breakout", "tfs": ["5m", "15m", "1d"],
      "desc": "Close breaking the 20-bar high (BUY) or 20-bar low (SELL)."},
-    {"id": "Bull/Bear Flag", "name": "Bull / Bear Flag Breakout", "cat": "Breakout", "tfs": ["5m", "15m"],
+    {"id": "Bull/Bear Flag", "name": "Bull / Bear Flag Breakout", "cat": "Breakout", "tfs": ["15m", "30m", "1h"],
      "desc": "Sharp >2 ATR pole followed by tight 4-bar flag consolidation break."},
-    {"id": "Inside Bar", "name": "Inside Bar Breakout", "cat": "Breakout", "tfs": ["5m", "15m"],
+    {"id": "Inside Bar", "name": "Inside Bar Breakout", "cat": "Breakout", "tfs": ["15m", "30m", "1h"],
      "desc": "Breakout from a tight inside bar range."},
-    {"id": "NR7 + ORB", "name": "NR7 + ORB Breakout", "cat": "Breakout", "tfs": ["5m", "15m"],
+    {"id": "NR7 + ORB", "name": "NR7 + ORB Breakout", "cat": "Breakout", "tfs": ["15m", "30m", "1h"],
      "desc": "Narrowest daily range in 7 days followed by 15m ORB breakout."},
     {"id": "52W High/Low", "name": "52-Week High / Low Break", "cat": "Breakout", "tfs": ["1d"],
      "desc": "Daily close breaking 252-day high (BUY) or 252-day low (SELL)."},
     {"id": "VCP Tightening", "name": "VCP Tightening Break", "cat": "Breakout", "tfs": ["1d"],
      "desc": "Minervini-style volatility contraction near 52W high on volume."},
     # --- Smart Money Concepts (SMC) ---
-    {"id": "BOS", "name": "Break of Structure (BOS)", "cat": "SMC", "tfs": ["5m", "15m"],
+    {"id": "BOS", "name": "Break of Structure (BOS)", "cat": "SMC", "tfs": ["15m", "30m", "1h"],
      "desc": "Decisive close through confirmed fractal swing high (BUY) or low (SELL)."},
-    {"id": "Order Block", "name": "Order Block Retest", "cat": "SMC", "tfs": ["5m", "15m"],
+    {"id": "Order Block", "name": "Order Block Retest", "cat": "SMC", "tfs": ["15m", "30m", "1h"],
      "desc": "Pullback into the last opposing candle before a BOS impulse."},
-    {"id": "FVG Retest", "name": "Fair Value Gap (FVG) Retest", "cat": "SMC", "tfs": ["5m", "15m"],
+    {"id": "FVG Retest", "name": "Fair Value Gap (FVG) Retest", "cat": "SMC", "tfs": ["15m", "30m", "1h"],
      "desc": "First dip/rally into a 3-candle imbalance zone that rejects."},
-    {"id": "Liquidity Sweep", "name": "PDL / PDH Liquidity Sweep", "cat": "SMC", "tfs": ["5m", "15m"],
+    {"id": "Liquidity Sweep", "name": "PDL / PDH Liquidity Sweep", "cat": "SMC", "tfs": ["15m", "30m", "1h"],
      "desc": "Wick sweep below PDL (BUY) or above PDH (SELL) closing back inside."},
-    {"id": "Double Top/Bottom", "name": "Double Bottom / Top", "cat": "SMC", "tfs": ["5m", "15m"],
+    {"id": "Double Top/Bottom", "name": "Double Bottom / Top", "cat": "SMC", "tfs": ["15m", "30m", "1h"],
      "desc": "Two equal swing lows/highs followed by neckline break."},
     # --- Volume & Candles ---
     {"id": "Volume Spike", "name": "Volume Spike (>2x Avg)", "cat": "Volume", "tfs": ["1d"],
      "desc": "2x+ 20-day average volume with >1.5% directional candle."},
     {"id": "Engulfing", "name": "Engulfing Pattern", "cat": "Candle", "tfs": ["5m", "15m", "1d"],
      "desc": "Bullish (BUY) or Bearish (SELL) engulfing candle at key EMA/VWAP."},
-    {"id": "Hammer/Star @VWAP", "name": "Hammer / Shooting Star @VWAP", "cat": "Candle", "tfs": ["5m", "15m"],
+    {"id": "Hammer/Star @VWAP", "name": "Hammer / Shooting Star @VWAP", "cat": "Candle", "tfs": ["15m", "30m", "1h"],
      "desc": "Pin-bar rejection wick right at intraday VWAP."},
-    {"id": "Morning/Evening Star", "name": "Morning / Evening Star", "cat": "Candle", "tfs": ["5m", "15m"],
+    {"id": "Morning/Evening Star", "name": "Morning / Evening Star", "cat": "Candle", "tfs": ["15m", "30m", "1h"],
      "desc": "3-bar reversal star pattern."},
-    {"id": "3 Soldiers/Crows", "name": "3 Soldiers / 3 Crows", "cat": "Candle", "tfs": ["5m", "15m"],
+    {"id": "3 Soldiers/Crows", "name": "3 Soldiers / 3 Crows", "cat": "Candle", "tfs": ["15m", "30m", "1h"],
      "desc": "Three consecutive strong directional closes aligned with VWAP."},
 ]
 
@@ -809,12 +809,14 @@ def scan_once(log=None):
                 n1d += 1
 
         syms_5m = [p.stem for p in sorted((B.ROOT / "5m").glob("*.pkl")) if p.stem not in B.INDICES]
-        syms_5m = [s for s in syms_5m if not fno_set or s in fno_set][:230]
+        if fno_list:
+            syms_5m = [s for s in syms_5m if s in fno_set]
+        syms_5m = syms_5m[:230]
         bar5_map = {}
         best_times_map = {}
         for idx, sym in enumerate(syms_5m, 1):
             if idx == 1 or idx % 3 == 0 or idx == len(syms_5m):
-                _prog("Scanning intraday (5m/15m/30m/1h)", idx, len(syms_5m))
+                _prog("Scanning intraday (15m/30m/1h)", idx, len(syms_5m))
             df5 = B.load(sym, "5m")
             if df5 is None or len(df5) < 80:
                 continue
@@ -824,8 +826,6 @@ def scan_once(log=None):
             if bt:
                 best_times_map[sym] = bt
             d = daily_map.get(sym)
-            new_hits.extend(_intraday_signals_for(sym, df5, d, "5m", 5, fno_set))
-            near_hits.extend(_intraday_near_for(sym, df5, "5m", fno_set))
             for tf_name, rule, tf_min in (("15m", "15min", 15), ("30m", "30min", 30), ("1h", "60min", 60)):
                 dfr = _resample(df5, rule)
                 if dfr is not None:
@@ -837,7 +837,7 @@ def scan_once(log=None):
         added_buys = []
         with _LOCK:
             had_prior = bool(_STATE["signals"])
-            existing = {x["id"]: x for x in _STATE["signals"]}
+            existing = {x["id"]: x for x in _STATE["signals"] if x.get("tf") != "5m"}
             added = 0
             for h in new_hits:
                 if h["id"] not in existing:
@@ -1066,7 +1066,7 @@ def clear():
 # ----------------------------------------------------------------------------- WhatsApp (CallMeBot) alerts
 def _load_wa():
     default = {"enabled": False, "phone": "", "apikey": "", "mode": "confluence",
-               "tfs": ["5m", "15m", "1d"], "fno_only": False, "last_sent": None, "last_error": None}
+               "tfs": ["15m", "30m", "1h", "1d"], "fno_only": False, "last_sent": None, "last_error": None}
     if WA_CFG.exists():
         try:
             d = json.loads(WA_CFG.read_text(encoding="utf-8"))
@@ -1110,7 +1110,7 @@ def save_whatsapp(body):
     if "mode" in body and body["mode"] in ("confluence", "all"):
         cfg["mode"] = body["mode"]
     if "tfs" in body and isinstance(body["tfs"], list):
-        cfg["tfs"] = [t for t in body["tfs"] if t in ("5m", "15m", "1d")] or ["5m", "15m", "1d"]
+        cfg["tfs"] = [t for t in body["tfs"] if t in ("15m", "30m", "1h", "1d")] or ["15m", "30m", "1h", "1d"]
     if "fno_only" in body:
         cfg["fno_only"] = bool(body["fno_only"])
     _save_wa(cfg)
@@ -1150,7 +1150,7 @@ def _notify_whatsapp_buys(added_buys, all_signals, log=None):
     cfg = _load_wa()
     if not cfg.get("enabled") or not cfg.get("phone") or not cfg.get("apikey"):
         return
-    tfs = set(cfg.get("tfs") or ["5m", "15m", "1d"])
+    tfs = set(cfg.get("tfs") or ["15m", "30m", "1h", "1d"])
     fno_only = bool(cfg.get("fno_only"))
     cand = [x for x in added_buys if x["tf"] in tfs and (not fno_only or x.get("fno"))]
     if not cand:

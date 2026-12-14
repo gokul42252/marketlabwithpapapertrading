@@ -48,8 +48,9 @@ fun StockDetailDialog(
         try {
             val loaded = withContext(Dispatchers.IO) {
                 when (tf) {
-                    "5m" -> YahooFetcher.fetchBars(sym, "5m", "5d").takeLast(90)
-                    "15m" -> YahooFetcher.resample15m(YahooFetcher.fetchBars(sym, "5m", "15d")).takeLast(90)
+                    "15m" -> YahooFetcher.resample(YahooFetcher.fetchBars(sym, "5m", "15d"), 15).takeLast(90)
+                    "30m" -> YahooFetcher.resample(YahooFetcher.fetchBars(sym, "5m", "20d"), 30).takeLast(90)
+                    "1h" -> YahooFetcher.resample(YahooFetcher.fetchBars(sym, "5m", "30d"), 60).takeLast(90)
                     else -> YahooFetcher.fetchBars(sym, "1d", "6mo").takeLast(90)
                 }
             }
@@ -99,7 +100,7 @@ fun StockDetailDialog(
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("5m", "15m", "1d").forEach { t ->
+                        listOf("15m", "30m", "1h", "1d").forEach { t ->
                             FilterChip(
                                 selected = tf == t,
                                 onClick = { tf = t },

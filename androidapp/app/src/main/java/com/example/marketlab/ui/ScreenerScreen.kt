@@ -135,7 +135,7 @@ fun ScreenerScreen(
             }
 
             // Filters: Timeframe Dropdown + Screener Category Dropdown
-            val tfOptions = listOf("ALL" to "All TF", "5m" to "5m", "15m" to "15m", "1d" to "1d")
+            val tfOptions = listOf("ALL" to "All TF", "15m" to "15m", "30m" to "30m", "1h" to "1h", "1d" to "1d")
             val catOptions = listOf(
                 "ALL" to "All Categories",
                 "COMBO" to "★ Top 10 Combo",

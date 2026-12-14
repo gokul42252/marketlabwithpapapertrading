@@ -57,12 +57,13 @@ object ScreenerEngine {
                 evalDailyBuy(sym, dBars, allBuys, nearBuys)
                 scanned++
             }
-            val m5Bars = try { YahooFetcher.fetchBars(sym, "5m", "10d") } catch (_: Exception) { emptyList() }
+            val m5Bars = try { YahooFetcher.fetchBars(sym, "5m", "15d") } catch (_: Exception) { emptyList() }
             if (m5Bars.size >= 60) {
-                evalIntradayBuy(sym, "5m", m5Bars, allBuys, nearBuys)
-                val m15Bars = YahooFetcher.resample15m(m5Bars)
-                if (m15Bars.size >= 30) {
-                    evalIntradayBuy(sym, "15m", m15Bars, allBuys, nearBuys)
+                for ((tfName, mins) in listOf("15m" to 15, "30m" to 30, "1h" to 60)) {
+                    val resBars = YahooFetcher.resample(m5Bars, mins)
+                    if (resBars.size >= 25) {
+                        evalIntradayBuy(sym, tfName, resBars, allBuys, nearBuys)
+                    }
                 }
             }
         }
