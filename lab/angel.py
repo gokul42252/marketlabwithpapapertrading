@@ -62,7 +62,7 @@ def _read():
 
 def _keys(d=None):
     a = (d if d is not None else _read()).get("angel") or {}
-    return {k: str(a.get(k, "")).strip() for k in FIELDS}
+    return {k: str(a.get(k) or os.environ.get(f"ANGEL_{k.upper()}", "")).strip() for k in FIELDS}
 
 
 def has_keys(d=None):
