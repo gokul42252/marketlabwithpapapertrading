@@ -23,3 +23,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "MarketLab"
+include(":app")
+ 
