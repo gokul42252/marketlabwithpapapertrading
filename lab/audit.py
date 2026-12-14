@@ -8,10 +8,12 @@ import pandas as pd
 
 from sm import market as M
 from . import bars as B
+from . import paper as PT
 
 DB_PATH = M.DATA / "screener_audit.db"
 _LOCK = threading.Lock()
 _LAST_SNAP_TS = 0.0
+_LAST_EOD_DATE = None
 
 
 def _conn():
@@ -53,21 +55,28 @@ def _conn():
     return con
 
 
-def save_snapshot(signals, force=False):
-    """Save current screener signals to SQLite at most once every 30 minutes (unless force=True)."""
-    global _LAST_SNAP_TS
+def save_snapshot(signals, force=False, top10=None):
+    """Save Top 10 Combo + Breakout + Screener signals every 30 min (and once at EOD), then sync to Supabase."""
+    global _LAST_SNAP_TS, _LAST_EOD_DATE
     now = pd.Timestamp.now(tz=M.IST)
+    snap_date = now.strftime("%Y-%m-%d")
+    mins = now.hour * 60 + now.minute
+    is_eod = now.weekday() < 5 and mins >= 930 and _LAST_EOD_DATE != snap_date
     ts = time.time()
-    if not force:
+    if not force and not is_eod:
         if not M.is_open():
             return {"ok": False, "skipped": "market_closed"}
         if ts - _LAST_SNAP_TS < 1740:  # ~29 min guard for 30-min cadence
             return {"ok": False, "skipped": "too_soon"}
-    if not signals:
+
+    combined = list(signals or [])
+    if top10:
+        for t in top10:
+            combined.append({**t, "cat": "Top 10 Combo", "id": f"COMBO|{t.get('sym')}|{t.get('side')}|{t.get('tf')}"})
+    if not combined:
         return {"ok": False, "skipped": "no_signals"}
 
-    snap_date = now.strftime("%Y-%m-%d")
-    snap_time = now.strftime("%H:%M")
+    snap_time = "15:30" if is_eod and not force else now.strftime("%H:%M")
     created_at = now.strftime("%Y-%m-%d %H:%M:%S")
 
     with _LOCK:
@@ -76,11 +85,11 @@ def save_snapshot(signals, force=False):
             cur = con.cursor()
             cur.execute(
                 "INSERT INTO snapshots (snap_date, snap_time, created_at, total_count) VALUES (?, ?, ?, ?)",
-                (snap_date, snap_time, created_at, len(signals)),
+                (snap_date, snap_time, created_at, len(combined)),
             )
             sid = cur.lastrowid
             rows = []
-            for x in signals:
+            for x in combined:
                 entry = float(x.get("trigger") or x.get("price") or 0)
                 if entry <= 0:
                     continue
@@ -101,12 +110,31 @@ def save_snapshot(signals, force=False):
             )
             con.commit()
             _LAST_SNAP_TS = ts
-            return {"ok": True, "snapshot_id": sid, "snap_date": snap_date, "snap_time": snap_time, "count": len(rows)}
+            if is_eod:
+                _LAST_EOD_DATE = snap_date
         finally:
             con.close()
 
+    # Evaluate and upload daily summary (Top 10 Combo + Breakout + overall) to Supabase
+    try:
+        rep = evaluate_day(snap_date, upload_sb=True)
+        return {"ok": True, "snapshot_id": sid, "snap_date": snap_date, "snap_time": snap_time,
+                "count": len(rows), "win_rate": rep.get("win_rate")}
+    except Exception:
+        return {"ok": True, "snapshot_id": sid, "snap_date": snap_date, "snap_time": snap_time, "count": len(rows)}
 
-def evaluate_day(snap_date=None):
+
+def _bucket_stats(rows, match_fn):
+    sub = [r for r in rows if match_fn(r)]
+    w = sum(1 for r in sub if r["status"] == "TARGET HIT")
+    l = sum(1 for r in sub if r["status"] == "STOP HIT")
+    p = len(sub) - w - l
+    cl = w + l
+    return {"total": len(sub), "wins": w, "losses": l, "pending": p,
+            "win_rate": round(w / cl * 100, 1) if cl else None}
+
+
+def evaluate_day(snap_date=None, upload_sb=False):
     """Evaluate all signals logged on snap_date against that day's 5m bars and return EOD report."""
     today = pd.Timestamp.now(tz=M.IST).strftime("%Y-%m-%d")
     with _LOCK:
@@ -182,11 +210,26 @@ def evaluate_day(snap_date=None):
         finally:
             con.close()
 
+    # If local SQLite has no rows (e.g., after Render restart), try loading from Supabase
+    if not rows:
+        sb_idx = PT._sb_load("audit_dates") or {}
+        sb_dates = [d["date"] for d in sb_idx.get("dates", []) if isinstance(d, dict) and d.get("date")]
+        pick_date = snap_date or (sb_dates[0] if sb_dates else target_date)
+        sb_day = PT._sb_load(f"audit_{pick_date}")
+        if isinstance(sb_day, dict) and sb_day.get("rows"):
+            sb_day["dates"] = sb_dates or [pick_date]
+            return sb_day
+
     wins = sum(1 for r in rows if r["status"] == "TARGET HIT")
     losses = sum(1 for r in rows if r["status"] == "STOP HIT")
     pending = len(rows) - wins - losses
     closed = wins + losses
     win_rate = round(wins / closed * 100, 1) if closed else None
+
+    by_bucket = {
+        "top10_combo": _bucket_stats(rows, lambda r: r.get("cat") == "Top 10 Combo"),
+        "breakout": _bucket_stats(rows, lambda r: r.get("cat") == "Breakout"),
+    }
 
     # Group by strategy
     by_strat = {}
@@ -199,7 +242,7 @@ def evaluate_day(snap_date=None):
             b["losses"] += 1
     strat_list = sorted(by_strat.values(), key=lambda x: (x["wins"], -x["losses"]), reverse=True)[:15]
 
-    return {
+    res = {
         "date": target_date,
         "dates": dates,
         "snapshots": snaps,
@@ -208,6 +251,19 @@ def evaluate_day(snap_date=None):
         "losses": losses,
         "pending": pending,
         "win_rate": win_rate,
+        "by_bucket": by_bucket,
         "by_strategy": strat_list,
         "rows": rows[:300],
     }
+    if upload_sb and rows:
+        now_s = pd.Timestamp.now(tz=M.IST).strftime("%Y-%m-%d %H:%M:%S")
+        res["updated_at"] = now_s
+        PT._sb_save(res, key=f"audit_{target_date}")
+        idx = PT._sb_load("audit_dates") or {"dates": []}
+        d_map = {d["date"]: d for d in idx.get("dates", []) if isinstance(d, dict) and d.get("date")}
+        d_map[target_date] = {
+            "date": target_date, "total": len(rows), "wins": wins, "losses": losses,
+            "pending": pending, "win_rate": win_rate, "by_bucket": by_bucket, "updated_at": now_s,
+        }
+        PT._sb_save({"dates": sorted(d_map.values(), key=lambda x: x["date"], reverse=True)[:90]}, key="audit_dates")
+    return res

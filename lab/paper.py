@@ -28,14 +28,14 @@ def _sb_cfg():
     return (url, key) if (url and key) else (None, None)
 
 
-def _sb_load():
-    url, key = _sb_cfg()
+def _sb_load(key="paper_trades"):
+    url, sb_key = _sb_cfg()
     if not url:
         return None
     try:
         req = urllib.request.Request(
-            f"{url}/rest/v1/marketlab_store?key=eq.paper_trades&select=data",
-            headers={"apikey": key, "Authorization": f"Bearer {key}", "Accept": "application/json"},
+            f"{url}/rest/v1/marketlab_store?key=eq.{urllib.parse.quote(key)}&select=data",
+            headers={"apikey": sb_key, "Authorization": f"Bearer {sb_key}", "Accept": "application/json"},
         )
         with urllib.request.urlopen(req, timeout=10) as resp:
             rows = json.loads(resp.read().decode("utf-8"))
@@ -46,26 +46,27 @@ def _sb_load():
     return None
 
 
-def _sb_save(payload):
-    url, key = _sb_cfg()
+def _sb_save(payload, key="paper_trades"):
+    url, sb_key = _sb_cfg()
     if not url:
-        return
+        return False
     try:
-        body = json.dumps({"key": "paper_trades", "data": payload}).encode("utf-8")
+        body = json.dumps({"key": key, "data": payload}).encode("utf-8")
         req = urllib.request.Request(
             f"{url}/rest/v1/marketlab_store?on_conflict=key",
             data=body,
             method="POST",
             headers={
-                "apikey": key,
-                "Authorization": f"Bearer {key}",
+                "apikey": sb_key,
+                "Authorization": f"Bearer {sb_key}",
                 "Content-Type": "application/json",
                 "Prefer": "resolution=merge-duplicates",
             },
         )
         urllib.request.urlopen(req, timeout=10).read()
+        return True
     except Exception:
-        pass
+        return False
 
 
 def _load():

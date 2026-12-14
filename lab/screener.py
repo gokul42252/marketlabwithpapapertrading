@@ -841,7 +841,8 @@ def scan_once(log=None):
             _STATE["scanned_intraday"] = n5m
         _save_saved()
         try:
-            AUDIT.save_snapshot(merged)
+            t10_b, t10_s = _top10_combos(merged)
+            AUDIT.save_snapshot(merged, top10=t10_b + t10_s)
         except Exception as e:
             if log:
                 log(f"audit snapshot error: {e}")
@@ -1283,7 +1284,8 @@ def analyze_ai(body):
 def audit_snapshot_now():
     with _LOCK:
         sigs = list(_STATE["signals"])
-    return AUDIT.save_snapshot(sigs, force=True)
+    t10_b, t10_s = _top10_combos(sigs)
+    return AUDIT.save_snapshot(sigs, force=True, top10=t10_b + t10_s)
 
 
 def run(log=print):
