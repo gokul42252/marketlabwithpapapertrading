@@ -740,6 +740,17 @@ def _intraday_near_for(sym, df, tf, fno_set):
     return out
 
 
+BOOTSTRAP_FNO = [
+    "RELIANCE", "TCS", "HDFCBANK", "ICICIBANK", "INFY", "SBIN", "BHARTIARTL", "ITC",
+    "LT", "AXISBANK", "KOTAKBANK", "BAJFINANCE", "MARUTI", "SUNPHARMA", "TITAN",
+    "TATASTEEL", "ADANIENT", "ADANIPORTS", "WIPRO", "HCLTECH", "NTPC", "POWERGRID",
+    "ONGC", "COALINDIA", "JSWSTEEL", "HINDALCO", "ASIANPAINT", "ULTRACEMCO", "M&M",
+    "TRENT", "BEL", "HAL", "BHEL", "DLF", "JIOFIN", "INDUSINDBK", "TECHM", "CIPLA",
+    "DRREDDY", "BAJAJ-AUTO", "EICHERMOT", "BPCL", "IOC", "GRASIM", "DIVISLAB",
+    "APOLLOHOSP", "BANKBARODA", "PNB", "CANBK", "TATAPOWER",
+]
+
+
 def scan_once(log=None):
     """Scan cached 1d and 5m/15m bars, appending any newly triggered BUY/SELL trades."""
     with _LOCK:
@@ -751,12 +762,16 @@ def scan_once(log=None):
     near_hits = []
     n1d = n5m = 0
     try:
-        fno_set = set(M.FNO) if hasattr(M, "FNO") else set()
+        try:
+            fno_list = M.fno_stocks() if hasattr(M, "fno_stocks") else []
+        except Exception:
+            fno_list = []
+        fno_set = set(fno_list) if fno_list else set(BOOTSTRAP_FNO)
         syms_1d = [p.stem for p in sorted((B.ROOT / "1d").glob("*.pkl")) if p.stem not in S.SKIP]
-        if len(syms_1d) < 10 and fno_set:
+        if len(syms_1d) < 10:
             if log:
                 log("screener: bootstrapping 1d & 5m bars for top 50 F&O stocks (fresh data dir)...")
-            for sym in sorted(fno_set)[:50]:
+            for sym in BOOTSTRAP_FNO:
                 try:
                     d1 = B.download(sym, "1d")
                     if d1 is not None and len(d1) > 0:
