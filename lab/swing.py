@@ -76,6 +76,15 @@ def features(d, nifty):
 
 def nifty_table():
     d = B.load("NIFTY", "1d")
+    if d is None or len(d) == 0:
+        try:
+            d = B.download("NIFTY", "1d")
+            if d is not None and len(d) > 0:
+                B.save("NIFTY", "1d", d)
+        except Exception:
+            d = None
+    if d is None or len(d) == 0:
+        return pd.DataFrame(columns=["c", "sma200", "roc63"])
     c = d.close
     t = pd.DataFrame({"c": c.values, "sma200": c.rolling(200).mean().values, "roc63": c.pct_change(63).values * 100},
                      index=[x.date() for x in d.index])

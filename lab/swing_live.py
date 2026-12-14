@@ -134,6 +134,11 @@ def scan(log=print):
         if st.get("state") == "FORMING":
             forming.append({**st, "sym": s})
     n = nifty.dropna()
+    if len(n) == 0:
+        STATE["live"] = {"time": int(time.time()), "nifty": None, "nifty_200": None, "mkt_up": True,
+                         "signals": [], "open": [], "forming": [], "recent": []}
+        log("swing scan: waiting for NIFTY daily data")
+        return STATE["live"]
     up = bool(n.c.iloc[-1] > n.sma200.iloc[-1])
     STATE["live"] = {"time": int(time.time()), "nifty": round(float(n.c.iloc[-1]), 1), "nifty_200": round(float(n.sma200.iloc[-1]), 1),
                      "mkt_up": up, "signals": sorted(sig, key=lambda x: -x["rs63"]), "open": sorted(opn, key=lambda x: -x["t_in"]),

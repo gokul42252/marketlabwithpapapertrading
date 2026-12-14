@@ -753,6 +753,20 @@ def scan_once(log=None):
     try:
         fno_set = set(M.FNO) if hasattr(M, "FNO") else set()
         syms_1d = [p.stem for p in sorted((B.ROOT / "1d").glob("*.pkl")) if p.stem not in S.SKIP]
+        if len(syms_1d) < 10 and fno_set:
+            if log:
+                log("screener: bootstrapping 1d & 5m bars for top 50 F&O stocks (fresh data dir)...")
+            for sym in sorted(fno_set)[:50]:
+                try:
+                    d1 = B.download(sym, "1d")
+                    if d1 is not None and len(d1) > 0:
+                        B.save(sym, "1d", d1)
+                    d5 = B.download(sym, "5m")
+                    if d5 is not None and len(d5) > 0:
+                        B.save(sym, "5m", d5)
+                except Exception:
+                    pass
+            syms_1d = [p.stem for p in sorted((B.ROOT / "1d").glob("*.pkl")) if p.stem not in S.SKIP]
         daily_map = {}
         for sym in syms_1d:
             d = B.load(sym, "1d")
