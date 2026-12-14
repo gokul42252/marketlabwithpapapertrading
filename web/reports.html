@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Market Lab — Prediction Report</title>
+<style>
+:root{--bg:#F5F7FA;--card:#fff;--ink:#253040;--mut:#717A89;--line:#DDDFE4;--buy:#15803d;--sell:#b91c1c;--acc:#3F5BD9}
+html,body{margin:0;padding:14px 22px 32px;font:13px/1.45 Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg)}
+.wrap{max-width:1600px;margin:0 auto}
+.hd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.hd h2{margin:0;font:800 20px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;letter-spacing:-.02em}
+.sub{color:var(--mut);font-size:12.5px}
+.acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{font:600 12.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;border:1px solid #cbd5e1;background:#fff;color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:disabled{opacity:.55;cursor:default}
+.bar{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:10px 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:#F5F7FA;color:var(--ink);border-radius:7px;padding:5px 10px;font:600 12px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;cursor:pointer}
+.pill.on{background:var(--ink);border-color:var(--ink);color:#fff}
+select,input[type=text]{font:12.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;border:1px solid #cbd5e1;border-radius:7px;padding:6px 9px;background:#fff;color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:11px 14px}
+.kpi .l{font:700 10.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.kpi .v{font:800 20px "JetBrains Mono",monospace;margin-top:3px}
+.pos{color:var(--buy);font-weight:700}
+.neg{color:var(--sell);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:14px}
+.ph{padding:11px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);font:800 14px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;background:#F5F7FA}
+.tblwrap{overflow:auto;max-height:460px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{position:sticky;top:0;background:#F5F7FA;color:var(--mut);font:700 10.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 10px;border-bottom:1px solid #f1f5f9;white-space:nowrap}
+tr.click{cursor:pointer}
+tr.click:hover td{background:#f8fafc}
+.mono{font-family:"JetBrains Mono",monospace}
+.bdg{display:inline-block;font:700 10px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;padding:2px 6px;border-radius:5px;background:#e2e8f0;color:#334155}
+.bdg.BUY,.bdg.TARGET{background:#dcfce7;color:#15803d}
+.bdg.SELL,.bdg.STOP{background:#fee2e2;color:#b91c1c}
+.bdg.OPEN{background:#e0f2fe;color:#0369a1}
+.empty{padding:24px;text-align:center;color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hd">
+    <div>
+      <h2>Screener Prediction Report (By Category &amp; Date)</h2>
+      <div class="sub" id="rp-meta">30-minute &amp; EOD prediction accuracy for Top 10 Combo, Breakout, and Near Breakout (synced with Supabase).</div>
+    </div>
+    <div class="acts">
+      <button class="btn" id="rp-csv" type="button">Export CSV</button>
+      <button class="btn p" id="rp-snap" type="button">Save Snapshot Now</button>
+    </div>
+  </div>
+
+  <div class="bar">
+    <label style="font:600 12px Roboto,sans-serif;color:var(--mut)">Date:</label>
+    <select id="rp-date"></select>
+    <div class="seg" id="rp-cat">
+      <button class="pill on" data-cat="ALL" type="button">All Categories</button>
+      <button class="pill" data-cat="Top 10 Combo" type="button">★ Top 10 Combo</button>
+      <button class="pill" data-cat="Breakout" type="button">Breakout</button>
+      <button class="pill" data-cat="Near Breakout" type="button">Near Breakout</button>
+    </div>
+    <div class="seg" id="rp-side">
+      <button class="pill on" data-side="ALL" type="button">All Sides</button>
+      <button class="pill" data-side="BUY" type="button">BUY</button>
+      <button class="pill" data-side="SELL" type="button">SELL</button>
+    </div>
+    <input type="text" id="rp-q" placeholder="Search symbol (e.g. RELIANCE)">
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="l">Predictions</div><div class="v" id="rk-tot">0</div></div>
+    <div class="kpi"><div class="l">Target Hit (Wins)</div><div class="v pos" id="rk-win">0</div></div>
+    <div class="kpi"><div class="l">Stop Hit (Losses)</div><div class="v neg" id="rk-loss">0</div></div>
+    <div class="kpi"><div class="l">Pending / Open</div><div class="v" id="rk-pend">0</div></div>
+    <div class="kpi"><div class="l">Target Win Rate</div><div class="v" id="rk-wr">—</div></div>
+    <div class="kpi"><div class="l">EOD Accuracy</div><div class="v" id="rk-ea">—</div></div>
+  </div>
+
+  <div class="kpis" id="rk-buckets"></div>
+
+  <div class="card" id="hist-card" style="display:none">
+    <div class="ph"><span>Daily History Summary (Click any date to inspect)</span><span class="sub" id="hist-cnt"></span></div>
+    <div class="tblwrap" style="max-height:220px">
+      <table>
+        <thead><tr><th>Date</th><th>Total</th><th>Target Hit</th><th>Stop Hit</th><th>Open</th><th>Win Rate</th><th>EOD Accuracy</th><th>Top 10 Combo</th><th>Breakout</th><th>Near Breakout</th></tr></thead>
+        <tbody id="hist-tb"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ph"><span id="rp-tbl-title">Predictions</span><span class="sub" id="rp-tbl-cnt">0 rows</span></div>
+    <div class="tblwrap">
+      <table>
+        <thead><tr><th>Time</th><th>Symbol</th><th>Side</th><th>TF</th><th>Category</th><th>Strategy</th><th>Entry</th><th>Stop</th><th>Target</th><th>Exit / EOD</th><th>Status</th><th>Verdict</th></tr></thead>
+        <tbody id="rp-tb"><tr><td colspan="12" class="empty">Loading prediction report…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const st = { date: "", cat: "ALL", side: "ALL", q: "", last: null };
+
+  async function load() {
+    const p = new URLSearchParams({ cat: st.cat, side: st.side, q: st.q });
+    if (st.date) p.set("date", st.date);
+    try {
+      const d = await (await fetch("/api/screener/audit?" + p.toString(), { cache: "no-store" })).json();
+      st.last = d;
+      const sel = $("rp-date");
+      const dates = d.dates && d.dates.length ? d.dates : (d.date ? [d.date] : []);
+      sel.innerHTML = dates.map(x => `<option value="${esc(x)}" ${x === d.date ? "selected" : ""}>${esc(x)}</option>`).join("");
+      if (!st.date && d.date) st.date = d.date;
+
+      $("rk-tot").textContent = d.total ?? 0;
+      $("rk-win").textContent = d.wins ?? 0;
+      $("rk-loss").textContent = d.losses ?? 0;
+      $("rk-pend").textContent = d.pending ?? 0;
+      $("rk-wr").textContent = d.win_rate != null ? `${d.win_rate}%` : "—";
+      $("rk-ea").textContent = d.eod_accuracy != null ? `${d.eod_accuracy}%` : "—";
+
+      const bk = d.by_bucket || {};
+      const bCards = [
+        ["Top 10 Combo", bk.top10_combo],
+        ["Breakout", bk.breakout],
+        ["Near Breakout", bk.near_breakout]
+      ];
+      $("rk-buckets").innerHTML = bCards.map(([lbl, b]) => {
+        const t = b?.total ?? 0, w = b?.wins ?? 0, l = b?.losses ?? 0, wr = b?.win_rate;
+        return `<div class="kpi"><div class="l">${esc(lbl)}</div><div class="v">${wr != null ? wr + "%" : "—"}</div><div class="sub">${t} logged · <span class="pos">${w}W</span> / <span class="neg">${l}L</span></div></div>`;
+      }).join("");
+
+      const hist = d.history || [];
+      $("hist-card").style.display = hist.length ? "block" : "none";
+      $("hist-cnt").textContent = `${hist.length} day(s) saved`;
+      $("hist-tb").innerHTML = hist.map(h => {
+        const hb = h.by_bucket || {};
+        const fmtB = x => x && x.win_rate != null ? `${x.win_rate}% (${x.wins}/${x.wins + x.losses})` : `${x?.total || 0}`;
+        return `<tr class="click" data-pick-date="${esc(h.date)}">
+          <td class="mono"><b>${esc(h.date)}</b></td>
+          <td class="mono">${h.total ?? 0}</td>
+          <td class="mono pos">${h.wins ?? 0}</td>
+          <td class="mono neg">${h.losses ?? 0}</td>
+          <td class="mono">${h.pending ?? 0}</td>
+          <td class="mono"><b>${h.win_rate != null ? h.win_rate + "%" : "—"}</b></td>
+          <td class="mono">${h.eod_accuracy != null ? h.eod_accuracy + "%" : "—"}</td>
+          <td class="mono">${fmtB(hb.top10_combo)}</td>
+          <td class="mono">${fmtB(hb.breakout)}</td>
+          <td class="mono">${fmtB(hb.near_breakout)}</td>
+        </tr>`;
+      }).join("");
+
+      const rows = d.rows || [];
+      $("rp-tbl-title").textContent = `Predictions · ${d.date || ""} (${st.cat})`;
+      $("rp-tbl-cnt").textContent = `${rows.length} rows`;
+      $("rp-tb").innerHTML = rows.length ? rows.map(r => {
+        const sCls = r.status === "TARGET HIT" ? "TARGET" : r.status === "STOP HIT" ? "STOP" : "OPEN";
+        const vCls = r.prediction_correct === true ? "pos" : r.prediction_correct === false ? "neg" : "";
+        return `<tr class="click" data-sym="${esc(r.sym)}">
+          <td class="mono" style="color:var(--mut)">${esc(r.snap_time)}</td>
+          <td class="mono"><b style="color:var(--acc)">${esc(r.sym)}</b></td>
+          <td><span class="bdg ${esc(r.side)}">${esc(r.side)}</span></td>
+          <td class="mono">${esc(r.tf)}</td>
+          <td><span class="bdg">${esc(r.cat)}</span></td>
+          <td><b>${esc(r.strategy)}</b></td>
+          <td class="mono">${Number(r.entry).toFixed(2)}</td>
+          <td class="mono">${Number(r.stop).toFixed(2)}</td>
+          <td class="mono">${Number(r.target).toFixed(2)}</td>
+          <td class="mono">${r.exit_price != null ? Number(r.exit_price).toFixed(2) : (r.eod_close != null ? Number(r.eod_close).toFixed(2) : "—")}</td>
+          <td><span class="bdg ${sCls}">${esc(r.status)}</span>${r.hit_time ? ` <span class="mono" style="color:var(--mut)">${esc(r.hit_time)}</span>` : ""}</td>
+          <td class="${vCls}">${esc(r.verdict || "—")}</td>
+        </tr>`;
+      }).join("") : '<tr><td colspan="12" class="empty">No predictions logged for this date/filter yet. Click "Save Snapshot Now" to log current Screener signals.</td></tr>';
+    } catch (e) {
+      $("rp-meta").textContent = "Error loading report: " + e.message;
+    }
+  }
+
+  $("rp-date").addEventListener("change", e => { st.date = e.target.value; load(); });
+  $("rp-cat").addEventListener("click", e => {
+    const b = e.target.closest("[data-cat]");
+    if (!b) return;
+    st.cat = b.dataset.cat;
+    $("rp-cat").querySelectorAll(".pill").forEach(x => x.classList.toggle("on", x === b));
+    load();
+  });
+  $("rp-side").addEventListener("click", e => {
+    const b = e.target.closest("[data-side]");
+    if (!b) return;
+    st.side = b.dataset.side;
+    $("rp-side").querySelectorAll(".pill").forEach(x => x.classList.toggle("on", x === b));
+    load();
+  });
+  let tmr = null;
+  $("rp-q").addEventListener("input", e => {
+    clearTimeout(tmr);
+    tmr = setTimeout(() => { st.q = e.target.value; load(); }, 200);
+  });
+
+  $("rp-snap").addEventListener("click", async () => {
+    $("rp-snap").disabled = true;
+    $("rp-snap").textContent = "Saving…";
+    try {
+      await fetch("/api/screener/audit/snapshot", { method: "POST", headers: { "X-Requested-With": "marketlab" } });
+      st.date = "";
+      await load();
+    } finally {
+      $("rp-snap").disabled = false;
+      $("rp-snap").textContent = "Save Snapshot Now";
+    }
+  });
+
+  $("rp-csv").addEventListener("click", () => {
+    const rows = st.last?.rows || [];
+    const hdr = ["Date", "Time", "Symbol", "Side", "TF", "Category", "Strategy", "Entry", "Stop", "Target", "Exit", "Status", "HitTime", "Verdict"];
+    const lines = [hdr.join(",")].concat(rows.map(r => [
+      r.snap_date, r.snap_time, r.sym, r.side, r.tf, `"${r.cat}"`, `"${r.strategy}"`,
+      r.entry, r.stop, r.target, r.exit_price ?? r.eod_close ?? "", r.status, r.hit_time || "", `"${r.verdict || ""}"`
+    ].join(",")));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" }));
+    a.download = `marketlab-predictions-${st.last?.date || "report"}.csv`;
+    a.click();
+  });
+
+  document.querySelector(".wrap").addEventListener("click", e => {
+    const pick = e.target.closest("[data-pick-date]");
+    if (pick) { st.date = pick.dataset.pickDate; load(); return; }
+    const tr = e.target.closest("tr[data-sym]");
+    if (tr && typeof window.openChart === "function") window.openChart(tr.dataset.sym);
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

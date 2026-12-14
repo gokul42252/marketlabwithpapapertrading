@@ -183,7 +183,7 @@ def _bucket_stats(rows, match_fn):
     }
 
 
-def evaluate_day(snap_date=None, upload_sb=False):
+def evaluate_day(snap_date=None, upload_sb=False, cat="ALL", side="ALL", search=""):
     """Evaluate all signals logged on snap_date against that day's 5m bars and return EOD report."""
     today = pd.Timestamp.now(tz=M.IST).strftime("%Y-%m-%d")
     with _LOCK:
@@ -259,38 +259,98 @@ def evaluate_day(snap_date=None, upload_sb=False):
         finally:
             con.close()
 
+    sb_idx = PT._sb_load("audit_dates") or {}
+    sb_history = [d for d in sb_idx.get("dates", []) if isinstance(d, dict) and d.get("date")]
+    sb_dates = [d["date"] for d in sb_history]
+
     # If local SQLite has no rows (e.g., after Render restart), try loading from Supabase
     if not rows:
-        sb_idx = PT._sb_load("audit_dates") or {}
-        sb_dates = [d["date"] for d in sb_idx.get("dates", []) if isinstance(d, dict) and d.get("date")]
         pick_date = snap_date or (sb_dates[0] if sb_dates else target_date)
         sb_day = PT._sb_load(f"audit_{pick_date}")
         if isinstance(sb_day, dict) and sb_day.get("rows"):
-            sb_day["dates"] = sb_dates or [pick_date]
-            return sb_day
+            rows = sb_day["rows"]
+            dates = sb_dates or [pick_date]
+            target_date = pick_date
+            snaps = sb_day.get("snapshots", [])
+        else:
+            return {
+                "date": target_date, "dates": sb_dates or dates, "history": sb_history,
+                "snapshots": [], "total": 0, "wins": 0, "losses": 0, "pending": 0,
+                "win_rate": None, "correct": 0, "incorrect": 0, "eod_accuracy": None,
+                "by_bucket": {"top10_combo": _bucket_stats([], lambda r: False),
+                              "breakout": _bucket_stats([], lambda r: False),
+                              "near_breakout": _bucket_stats([], lambda r: False)},
+                "by_strategy": [], "rows": [],
+            }
 
     for r in rows:
-        _annotate_verdict(r)
+        if "prediction_correct" not in r:
+            _annotate_verdict(r)
 
-    wins = sum(1 for r in rows if r["status"] == "TARGET HIT")
-    losses = sum(1 for r in rows if r["status"] == "STOP HIT")
-    pending = len(rows) - wins - losses
+    all_rows = rows
+    all_dates = sorted(set(dates) | set(sb_dates), reverse=True)
+
+    # Full-day buckets (always computed before category/side filtering)
+    by_bucket = {
+        "top10_combo": _bucket_stats(all_rows, lambda r: r.get("cat") == "Top 10 Combo"),
+        "breakout": _bucket_stats(all_rows, lambda r: r.get("cat") == "Breakout"),
+        "near_breakout": _bucket_stats(all_rows, lambda r: r.get("cat") == "Near Breakout"),
+    }
+
+    if upload_sb and all_rows:
+        w_all = sum(1 for r in all_rows if r["status"] == "TARGET HIT")
+        l_all = sum(1 for r in all_rows if r["status"] == "STOP HIT")
+        p_all = len(all_rows) - w_all - l_all
+        cl_all = w_all + l_all
+        wr_all = round(w_all / cl_all * 100, 1) if cl_all else None
+        c_all = sum(1 for r in all_rows if r.get("prediction_correct") is True)
+        ic_all = sum(1 for r in all_rows if r.get("prediction_correct") is False)
+        ea_all = round(c_all / (c_all + ic_all) * 100, 1) if (c_all + ic_all) else None
+        now_s = pd.Timestamp.now(tz=M.IST).strftime("%Y-%m-%d %H:%M:%S")
+        full_res = {
+            "date": target_date, "dates": all_dates, "snapshots": snaps,
+            "total": len(all_rows), "wins": w_all, "losses": l_all, "pending": p_all,
+            "win_rate": wr_all, "correct": c_all, "incorrect": ic_all, "eod_accuracy": ea_all,
+            "by_bucket": by_bucket, "rows": all_rows[:300], "updated_at": now_s,
+        }
+        sb_ok = PT._sb_save(full_res, key=f"audit_{target_date}")
+        d_map = {d["date"]: d for d in sb_history}
+        d_map[target_date] = {
+            "date": target_date, "total": len(all_rows), "wins": w_all, "losses": l_all,
+            "pending": p_all, "win_rate": wr_all, "correct": c_all,
+            "incorrect": ic_all, "eod_accuracy": ea_all,
+            "by_bucket": by_bucket, "updated_at": now_s,
+        }
+        sb_history = sorted(d_map.values(), key=lambda x: x["date"], reverse=True)[:90]
+        sb_idx_ok = PT._sb_save({"dates": sb_history}, key="audit_dates")
+        full_res["sb_synced"] = bool(sb_ok and sb_idx_ok)
+        full_res["history"] = sb_history
+        return full_res
+
+    # Apply Category / Side / Search filters for the Report view
+    q_s = search.strip().upper()
+    filtered = []
+    for r in all_rows:
+        if cat != "ALL" and r.get("cat") != cat:
+            continue
+        if side != "ALL" and r.get("side") != side:
+            continue
+        if q_s and q_s not in str(r.get("sym", "")).upper():
+            continue
+        filtered.append(r)
+
+    wins = sum(1 for r in filtered if r["status"] == "TARGET HIT")
+    losses = sum(1 for r in filtered if r["status"] == "STOP HIT")
+    pending = len(filtered) - wins - losses
     closed = wins + losses
     win_rate = round(wins / closed * 100, 1) if closed else None
-    correct_cnt = sum(1 for r in rows if r.get("prediction_correct") is True)
-    incorrect_cnt = sum(1 for r in rows if r.get("prediction_correct") is False)
+    correct_cnt = sum(1 for r in filtered if r.get("prediction_correct") is True)
+    incorrect_cnt = sum(1 for r in filtered if r.get("prediction_correct") is False)
     eval_cnt = correct_cnt + incorrect_cnt
     eod_accuracy = round(correct_cnt / eval_cnt * 100, 1) if eval_cnt else None
 
-    by_bucket = {
-        "top10_combo": _bucket_stats(rows, lambda r: r.get("cat") == "Top 10 Combo"),
-        "breakout": _bucket_stats(rows, lambda r: r.get("cat") == "Breakout"),
-        "near_breakout": _bucket_stats(rows, lambda r: r.get("cat") == "Near Breakout"),
-    }
-
-    # Group by strategy
     by_strat = {}
-    for r in rows:
+    for r in filtered:
         b = by_strat.setdefault(r["strategy"], {"strategy": r["strategy"], "total": 0, "wins": 0, "losses": 0})
         b["total"] += 1
         if r["status"] == "TARGET HIT":
@@ -299,11 +359,12 @@ def evaluate_day(snap_date=None, upload_sb=False):
             b["losses"] += 1
     strat_list = sorted(by_strat.values(), key=lambda x: (x["wins"], -x["losses"]), reverse=True)[:15]
 
-    res = {
+    return {
         "date": target_date,
-        "dates": dates,
+        "dates": all_dates,
+        "history": sb_history,
         "snapshots": snaps,
-        "total": len(rows),
+        "total": len(filtered),
         "wins": wins,
         "losses": losses,
         "pending": pending,
@@ -313,20 +374,5 @@ def evaluate_day(snap_date=None, upload_sb=False):
         "eod_accuracy": eod_accuracy,
         "by_bucket": by_bucket,
         "by_strategy": strat_list,
-        "rows": rows[:300],
+        "rows": filtered[:300],
     }
-    if upload_sb and rows:
-        now_s = pd.Timestamp.now(tz=M.IST).strftime("%Y-%m-%d %H:%M:%S")
-        res["updated_at"] = now_s
-        sb_ok = PT._sb_save(res, key=f"audit_{target_date}")
-        idx = PT._sb_load("audit_dates") or {"dates": []}
-        d_map = {d["date"]: d for d in idx.get("dates", []) if isinstance(d, dict) and d.get("date")}
-        d_map[target_date] = {
-            "date": target_date, "total": len(rows), "wins": wins, "losses": losses,
-            "pending": pending, "win_rate": win_rate, "correct": correct_cnt,
-            "incorrect": incorrect_cnt, "eod_accuracy": eod_accuracy,
-            "by_bucket": by_bucket, "updated_at": now_s,
-        }
-        sb_idx_ok = PT._sb_save({"dates": sorted(d_map.values(), key=lambda x: x["date"], reverse=True)[:90]}, key="audit_dates")
-        res["sb_synced"] = bool(sb_ok and sb_idx_ok)
-    return res

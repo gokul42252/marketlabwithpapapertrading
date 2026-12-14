@@ -537,7 +537,12 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path == "/api/screener/ai":
                 return self.send_json(SC.get_ai_status())
             if u.path == "/api/screener/audit":
-                return self.send_json(AUDIT.evaluate_day(q.get("date") or None))
+                return self.send_json(AUDIT.evaluate_day(
+                    q.get("date") or None,
+                    cat=q.get("cat") or "ALL",
+                    side=q.get("side") or "ALL",
+                    search=q.get("q") or "",
+                ))
             if u.path == "/api/paper":
                 return self.send_json(PT.snapshot())
             if u.path == "/api/premarket":
