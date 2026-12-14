@@ -33,7 +33,8 @@ from lab import paper as PT
 from lab import premarket as PM
 
 ROOT = Path(__file__).resolve().parent
-PORT = int(os.environ.get("MARKETLAB_PORT", "8810"))
+PORT = int(os.environ.get("PORT", os.environ.get("MARKETLAB_PORT", "8810")))
+HOST = os.environ.get("MARKETLAB_HOST", "127.0.0.1")
 _C = {}
 
 
@@ -426,12 +427,15 @@ class Handler(SimpleHTTPRequestHandler):
             return
 
     def _local(self):
-        """Settings may be changed only by a page served from this computer (stops other websites from
-        posting to it through your browser)."""
+        """Settings may be changed only by a same-origin page (localhost locally, or matching Host when hosted)."""
         host = (self.headers.get("Host") or "").split(":")[0]
         origin = self.headers.get("Origin")
-        ok_host = host in ("localhost", "127.0.0.1")
-        ok_origin = origin is None or urlparse(origin).hostname in ("localhost", "127.0.0.1")
+        if HOST == "127.0.0.1":
+            ok_host = host in ("localhost", "127.0.0.1")
+            ok_origin = origin is None or urlparse(origin).hostname in ("localhost", "127.0.0.1")
+        else:
+            ok_host = bool(host)
+            ok_origin = origin is None or urlparse(origin).hostname == host
         return ok_host and ok_origin and self.headers.get("X-Requested-With") == "marketlab"
 
     def do_POST(self):
@@ -609,7 +613,7 @@ def boot():
 
 if __name__ == "__main__":
     boot()
-    print(f"Market LAB: http://localhost:{PORT}", flush=True)
+    print(f"Market LAB: http://{HOST}:{PORT}", flush=True)
     class Server(ThreadingHTTPServer):
         daemon_threads = True
 
@@ -618,4 +622,4 @@ if __name__ == "__main__":
             if isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):
                 return                      # a browser tab closed or reloaded: nothing to report
             super().handle_error(request, client_address)
-    Server(("127.0.0.1", PORT), Handler).serve_forever()
+    Server((HOST, PORT), Handler).serve_forever()

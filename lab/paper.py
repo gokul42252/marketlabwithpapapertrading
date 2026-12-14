@@ -255,12 +255,18 @@ def reset_trades():
     return {"ok": True}
 
 
-def build_report(trades):
+def build_report(trades, capital=100000.0):
     closed = [t for t in trades if t.get("status") == "CLOSED"]
     opened = [t for t in trades if t.get("status") == "OPEN"]
 
     realized = round(sum(t.get("pnl", 0.0) for t in closed), 2)
     unrealized = round(sum(t.get("pnl", 0.0) for t in opened), 2)
+    exposure = round(sum(float(t.get("entry", 0.0)) * int(t.get("qty", 0)) for t in opened), 2)
+    capital_used = round(sum(
+        float(t.get("entry", 0.0)) * int(t.get("qty", 0)) * (0.2 if str(t.get("product", "MIS")).upper() == "MIS" else 1.0)
+        for t in opened
+    ), 2)
+    capital_pct = round(capital_used / capital * 100.0, 1) if capital > 0 else 0.0
     wins = [t for t in closed if t.get("pnl", 0.0) > 0]
     losses = [t for t in closed if t.get("pnl", 0.0) <= 0]
     win_rate = round(len(wins) / len(closed) * 100, 1) if closed else None
@@ -315,6 +321,9 @@ def build_report(trades):
         "win_rate": win_rate,
         "realized_pnl": realized,
         "unrealized_pnl": unrealized,
+        "capital_used": capital_used,
+        "exposure": exposure,
+        "capital_pct": capital_pct,
         "net_pnl": round(realized + unrealized, 2),
         "profit_factor": profit_factor,
         "avg_r": avg_r,
@@ -342,7 +351,7 @@ def snapshot():
         "settings": settings,
         "open_trades": opened,
         "closed_trades": closed,
-        "report": build_report(trades),
+        "report": build_report(trades, float(settings.get("capital", 100000.0))),
     }
 
 

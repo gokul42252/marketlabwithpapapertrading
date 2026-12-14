@@ -429,7 +429,7 @@ tr[data-open]{cursor:pointer}
             <input id="om-sl" type="number" step="0.01">
           </div>
         </div>
-        <label class="chk"><input id="om-tonly" type="checkbox" checked> Auto-exit only when Target is hit (Target Only)</label>
+        <label class="chk"><input id="om-tonly" type="checkbox"> Auto-exit only when Target is hit (Target Only)</label>
         <label class="chk" style="color:#9f1d2c"><input id="om-real" type="checkbox"> Also place REAL order via Angel One SmartAPI</label>
         <div class="omsg" id="om-err"></div>
       </div>
@@ -956,7 +956,7 @@ tr[data-open]{cursor:pointer}
     $("om-tg").value = curOrder.tgt.toFixed(2);
     $("om-sl").value = curOrder.stop.toFixed(2);
     $("om-qty").value = String(calcAutoQty());
-    $("om-tonly").checked = true;
+    $("om-tonly").checked = false;
     $("om-real").checked = false;
     $("om-err").className = "omsg";
     syncOrderUI();
@@ -1190,7 +1190,10 @@ tr[data-open]{cursor:pointer}
 
   loadWa();
   load();
-  setInterval(load, 15000);
+  setInterval(() => {
+    if (document.querySelector("#omod.on, #wmod.on, #cmod.on, #mclosed.on, #aimod.on")) return;
+    load();
+  }, 15000);
 })();
 </script>
 </body>

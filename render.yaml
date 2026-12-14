@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: market-lab
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -u app.py
+    envVars:
+      - key: PYTHONUTF8
+        value: "1"
+      - key: MARKETLAB_HOST
+        value: "0.0.0.0"

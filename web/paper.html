@@ -70,6 +70,7 @@ svg.eq{width:100%;height:190px;display:block}
   </div>
 
   <div class="kpis">
+    <div class="kpi"><div class="l">Capital Used (Margin)</div><div class="v" id="k-cap">₹0</div><div class="sub" id="k-exp" style="font-size:11px;margin-top:2px">Exposure: ₹0</div></div>
     <div class="kpi"><div class="l">Net P&amp;L</div><div class="v" id="k-net">₹0</div></div>
     <div class="kpi"><div class="l">Realized / Unrealized</div><div class="v" id="k-ru" style="font-size:15px">₹0 / ₹0</div></div>
     <div class="kpi"><div class="l">Win Rate</div><div class="v" id="k-wr">—</div></div>
@@ -192,10 +193,14 @@ svg.eq{width:100%;height:190px;display:block}
   function render(d) {
     lastData = d;
     const r = d.report || {};
-    $("ps-cap").value = d.settings?.capital ?? 100000;
-    $("ps-risk").value = d.settings?.risk_pct ?? 1.0;
+    const root = $("ps-cap").getRootNode();
+    const act = root && root.activeElement;
+    if (act !== $("ps-cap")) $("ps-cap").value = d.settings?.capital ?? 100000;
+    if (act !== $("ps-risk")) $("ps-risk").value = d.settings?.risk_pct ?? 1.0;
 
     const netEl = $("k-net");
+    $("k-cap").textContent = `${inr(r.capital_used || 0)} (${r.capital_pct ?? 0}%)`;
+    $("k-exp").textContent = `Exposure: ${inr(r.exposure || 0)}`;
     netEl.textContent = inr(r.net_pnl);
     netEl.className = "v " + ((r.net_pnl || 0) >= 0 ? "pos" : "neg");
     $("k-ru").textContent = `${inr(r.realized_pnl)} / ${inr(r.unrealized_pnl)}`;
