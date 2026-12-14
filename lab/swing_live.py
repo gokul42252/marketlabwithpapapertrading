@@ -2,6 +2,7 @@
 positions, refreshed after each close; plus the research summary for the Lab panel."""
 import json
 import time
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -215,7 +216,10 @@ def summary():
     try:
         s = json.loads(OUT.read_text())
     except Exception:
-        s = {"error": "run: python -m lab.setup"}
+        try:
+            s = json.loads(Path(__file__).with_name("swing_summary_default.json").read_text())
+        except Exception:
+            s = {"error": "run: python -m lab.setup"}
     # the company classification (sector, size) is built in the background, a few stocks at a time: whenever it has
     # grown since the stock profile was made, redo the profile so "Other" / "Unknown" do not stay on the page
     cp = M.DATA / "classification.json"
