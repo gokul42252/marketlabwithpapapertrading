@@ -119,12 +119,51 @@ def save_snapshot(signals, force=False, top10=None, near=None):
             con.close()
 
     # Evaluate and upload daily summary (Top 10 Combo + Breakout + Near Breakout + overall) to Supabase
+    counts = {
+        "top10_combo": sum(1 for r in rows if r[8] == "Top 10 Combo"),
+        "breakout": sum(1 for r in rows if r[8] == "Breakout"),
+        "near_breakout": sum(1 for r in rows if r[8] == "Near Breakout"),
+    }
     try:
         rep = evaluate_day(snap_date, upload_sb=True)
-        return {"ok": True, "snapshot_id": sid, "snap_date": snap_date, "snap_time": snap_time,
-                "count": len(rows), "win_rate": rep.get("win_rate")}
+        return {
+            "ok": True, "snapshot_id": sid, "snap_date": snap_date, "snap_time": snap_time,
+            "count": len(rows), "counts": counts,
+            "win_rate": rep.get("win_rate"), "eod_accuracy": rep.get("eod_accuracy"),
+            "sb_configured": bool(PT._sb_cfg()[0]), "sb_synced": bool(rep.get("sb_synced")),
+        }
     except Exception:
-        return {"ok": True, "snapshot_id": sid, "snap_date": snap_date, "snap_time": snap_time, "count": len(rows)}
+        return {
+            "ok": True, "snapshot_id": sid, "snap_date": snap_date, "snap_time": snap_time,
+            "count": len(rows), "counts": counts,
+            "sb_configured": bool(PT._sb_cfg()[0]), "sb_synced": False,
+        }
+
+
+def _annotate_verdict(r):
+    entry = float(r.get("entry") or 0)
+    exit_px = r.get("exit_price")
+    status = r.get("status") or "PENDING"
+    side = r.get("side") or "BUY"
+    pnl_pct = None
+    if entry > 0 and exit_px is not None:
+        raw = (float(exit_px) - entry) / entry * 100
+        pnl_pct = round(raw if side == "BUY" else -raw, 2)
+    if status == "TARGET HIT":
+        verdict, ok = "CORRECT", True
+    elif status == "STOP HIT":
+        verdict, ok = "INCORRECT", False
+    elif status == "OPEN" and pnl_pct is not None:
+        if pnl_pct > 0:
+            verdict, ok = "CORRECT (EOD)", True
+        else:
+            verdict, ok = "INCORRECT (EOD)", False
+    else:
+        verdict, ok = "PENDING", None
+    r["pnl_pct"] = pnl_pct
+    r["verdict"] = verdict
+    r["prediction_correct"] = ok
+    return r
 
 
 def _bucket_stats(rows, match_fn):
@@ -133,8 +172,15 @@ def _bucket_stats(rows, match_fn):
     l = sum(1 for r in sub if r["status"] == "STOP HIT")
     p = len(sub) - w - l
     cl = w + l
-    return {"total": len(sub), "wins": w, "losses": l, "pending": p,
-            "win_rate": round(w / cl * 100, 1) if cl else None}
+    correct = sum(1 for r in sub if r.get("prediction_correct") is True)
+    incorrect = sum(1 for r in sub if r.get("prediction_correct") is False)
+    eval_cnt = correct + incorrect
+    return {
+        "total": len(sub), "wins": w, "losses": l, "pending": p,
+        "win_rate": round(w / cl * 100, 1) if cl else None,
+        "correct": correct, "incorrect": incorrect,
+        "eod_accuracy": round(correct / eval_cnt * 100, 1) if eval_cnt else None,
+    }
 
 
 def evaluate_day(snap_date=None, upload_sb=False):
@@ -223,11 +269,18 @@ def evaluate_day(snap_date=None, upload_sb=False):
             sb_day["dates"] = sb_dates or [pick_date]
             return sb_day
 
+    for r in rows:
+        _annotate_verdict(r)
+
     wins = sum(1 for r in rows if r["status"] == "TARGET HIT")
     losses = sum(1 for r in rows if r["status"] == "STOP HIT")
     pending = len(rows) - wins - losses
     closed = wins + losses
     win_rate = round(wins / closed * 100, 1) if closed else None
+    correct_cnt = sum(1 for r in rows if r.get("prediction_correct") is True)
+    incorrect_cnt = sum(1 for r in rows if r.get("prediction_correct") is False)
+    eval_cnt = correct_cnt + incorrect_cnt
+    eod_accuracy = round(correct_cnt / eval_cnt * 100, 1) if eval_cnt else None
 
     by_bucket = {
         "top10_combo": _bucket_stats(rows, lambda r: r.get("cat") == "Top 10 Combo"),
@@ -255,6 +308,9 @@ def evaluate_day(snap_date=None, upload_sb=False):
         "losses": losses,
         "pending": pending,
         "win_rate": win_rate,
+        "correct": correct_cnt,
+        "incorrect": incorrect_cnt,
+        "eod_accuracy": eod_accuracy,
         "by_bucket": by_bucket,
         "by_strategy": strat_list,
         "rows": rows[:300],
@@ -262,12 +318,15 @@ def evaluate_day(snap_date=None, upload_sb=False):
     if upload_sb and rows:
         now_s = pd.Timestamp.now(tz=M.IST).strftime("%Y-%m-%d %H:%M:%S")
         res["updated_at"] = now_s
-        PT._sb_save(res, key=f"audit_{target_date}")
+        sb_ok = PT._sb_save(res, key=f"audit_{target_date}")
         idx = PT._sb_load("audit_dates") or {"dates": []}
         d_map = {d["date"]: d for d in idx.get("dates", []) if isinstance(d, dict) and d.get("date")}
         d_map[target_date] = {
             "date": target_date, "total": len(rows), "wins": wins, "losses": losses,
-            "pending": pending, "win_rate": win_rate, "by_bucket": by_bucket, "updated_at": now_s,
+            "pending": pending, "win_rate": win_rate, "correct": correct_cnt,
+            "incorrect": incorrect_cnt, "eod_accuracy": eod_accuracy,
+            "by_bucket": by_bucket, "updated_at": now_s,
         }
-        PT._sb_save({"dates": sorted(d_map.values(), key=lambda x: x["date"], reverse=True)[:90]}, key="audit_dates")
+        sb_idx_ok = PT._sb_save({"dates": sorted(d_map.values(), key=lambda x: x["date"], reverse=True)[:90]}, key="audit_dates")
+        res["sb_synced"] = bool(sb_ok and sb_idx_ok)
     return res

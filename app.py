@@ -467,7 +467,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(SC.save_ai_settings(body))
             if u.path == "/api/screener/ai/analyze":
                 return self.send_json(SC.analyze_ai(body))
-            if u.path == "/api/screener/audit/snapshot":
+            if u.path in ("/api/screener/audit/snapshot", "/api/screener/sync"):
                 return self.send_json(SC.audit_snapshot_now())
             if u.path == "/api/paper/open":
                 return self.send_json(PT.open_trade(body))
