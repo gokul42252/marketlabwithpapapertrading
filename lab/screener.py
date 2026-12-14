@@ -1178,6 +1178,7 @@ AI_CFG = M.DATA / "ai_settings.json"
 
 
 def _load_ai():
+    import os
     default = {"provider": "gemini", "model": "gemini-3.5-flash-lite", "gemini_key": ""}
     if AI_CFG.exists():
         try:
@@ -1186,6 +1187,8 @@ def _load_ai():
                 default.update(d)
         except Exception:
             pass
+    if not default.get("gemini_key"):
+        default["gemini_key"] = os.environ.get("GEMINI_API_KEY", "").strip()
     return default
 
 
