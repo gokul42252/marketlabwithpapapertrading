@@ -849,7 +849,8 @@ def scan_once(log=None):
             merged = sorted(existing.values(), key=lambda x: (x.get("bar_ts", 0), x.get("sym", "")), reverse=True)[:MAX_SIGNALS]
             _update_outcomes(merged, daily_map, bar5_map)
             _STATE["signals"] = merged
-            _STATE["near"] = sorted(near_hits, key=lambda x: x.get("dist_pct", 99))[:200]
+            near_snap = sorted(near_hits, key=lambda x: x.get("dist_pct", 99))[:200]
+            _STATE["near"] = near_snap
             if best_times_map:
                 _STATE["best_times"] = best_times_map
             _STATE["updated_at"] = now_str
@@ -859,7 +860,7 @@ def scan_once(log=None):
         _save_saved()
         try:
             t10_b, t10_s = _top10_combos(merged)
-            AUDIT.save_snapshot(merged, top10=t10_b + t10_s)
+            AUDIT.save_snapshot(merged, top10=t10_b + t10_s, near=near_snap)
         except Exception as e:
             if log:
                 log(f"audit snapshot error: {e}")
@@ -1305,8 +1306,9 @@ def analyze_ai(body):
 def audit_snapshot_now():
     with _LOCK:
         sigs = list(_STATE["signals"])
+        near_list = list(_STATE["near"])
     t10_b, t10_s = _top10_combos(sigs)
-    return AUDIT.save_snapshot(sigs, force=True, top10=t10_b + t10_s)
+    return AUDIT.save_snapshot(sigs, force=True, top10=t10_b + t10_s, near=near_list)
 
 
 def run(log=print):

@@ -55,8 +55,8 @@ def _conn():
     return con
 
 
-def save_snapshot(signals, force=False, top10=None):
-    """Save Top 10 Combo + Breakout + Screener signals every 30 min (and once at EOD), then sync to Supabase."""
+def save_snapshot(signals, force=False, top10=None, near=None):
+    """Save only Top 10 Combo, Breakout, and Near Breakout signals every 30 min (and once at EOD), then sync to Supabase."""
     global _LAST_SNAP_TS, _LAST_EOD_DATE
     now = pd.Timestamp.now(tz=M.IST)
     snap_date = now.strftime("%Y-%m-%d")
@@ -69,10 +69,13 @@ def save_snapshot(signals, force=False, top10=None):
         if ts - _LAST_SNAP_TS < 1740:  # ~29 min guard for 30-min cadence
             return {"ok": False, "skipped": "too_soon"}
 
-    combined = list(signals or [])
+    combined = [s for s in (signals or []) if s.get("cat") == "Breakout"]
     if top10:
         for t in top10:
             combined.append({**t, "cat": "Top 10 Combo", "id": f"COMBO|{t.get('sym')}|{t.get('side')}|{t.get('tf')}"})
+    if near:
+        for n in near:
+            combined.append({**n, "cat": "Near Breakout", "id": f"NEAR|{n.get('sym')}|{n.get('side')}|{n.get('tf')}"})
     if not combined:
         return {"ok": False, "skipped": "no_signals"}
 
@@ -115,7 +118,7 @@ def save_snapshot(signals, force=False, top10=None):
         finally:
             con.close()
 
-    # Evaluate and upload daily summary (Top 10 Combo + Breakout + overall) to Supabase
+    # Evaluate and upload daily summary (Top 10 Combo + Breakout + Near Breakout + overall) to Supabase
     try:
         rep = evaluate_day(snap_date, upload_sb=True)
         return {"ok": True, "snapshot_id": sid, "snap_date": snap_date, "snap_time": snap_time,
@@ -229,6 +232,7 @@ def evaluate_day(snap_date=None, upload_sb=False):
     by_bucket = {
         "top10_combo": _bucket_stats(rows, lambda r: r.get("cat") == "Top 10 Combo"),
         "breakout": _bucket_stats(rows, lambda r: r.get("cat") == "Breakout"),
+        "near_breakout": _bucket_stats(rows, lambda r: r.get("cat") == "Near Breakout"),
     }
 
     # Group by strategy
