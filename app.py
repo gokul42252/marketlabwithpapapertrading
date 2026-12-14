@@ -543,6 +543,14 @@ class Handler(SimpleHTTPRequestHandler):
                     side=q.get("side") or "ALL",
                     search=q.get("q") or "",
                 ))
+            if u.path == "/api/paper/history":
+                return self.send_json(PT.history_report(
+                    date=q.get("date") or "ALL",
+                    status=q.get("status") or "ALL",
+                    side=q.get("side") or "ALL",
+                    result=q.get("result") or "ALL",
+                    search=q.get("q") or "",
+                ))
             if u.path == "/api/paper":
                 return self.send_json(PT.snapshot())
             if u.path == "/api/premarket":

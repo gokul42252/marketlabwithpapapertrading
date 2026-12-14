@@ -650,6 +650,7 @@
       <button class="tab" data-view="lab-host" type="button">Swing Lab</button>
       <button class="tab" data-view="screener-host" type="button">Screener <span class="nbdg">BUY / SELL</span></button>
       <button class="tab" data-view="paper-host" type="button">Paper Trading</button>
+      <button class="tab" data-view="history-host" type="button">Trade History</button>
       <button class="tab" data-view="reports-host" type="button">Prediction Report</button>
     </nav>
   </div>
@@ -663,6 +664,8 @@
   <div class="section" id="screener-host"></div>
   <div class="divider"></div>
   <div class="section" id="paper-host"></div>
+  <div class="divider"></div>
+  <div class="section" id="history-host"></div>
   <div class="divider"></div>
   <div class="section" id="reports-host"></div>
   <script>
@@ -806,7 +809,7 @@
     })();
     (function navMenu() {
       const nav = document.getElementById("nav");
-      const hosts = ["smart-host", "sector-host", "lab-host", "screener-host", "paper-host", "reports-host"];
+      const hosts = ["smart-host", "sector-host", "lab-host", "screener-host", "paper-host", "history-host", "reports-host"];
       window.switchView = v => {
         nav.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.view === v));
         hosts.forEach(id => {
@@ -829,6 +832,7 @@
       await mount("lab-host", "/lab.html");
       await mount("screener-host", "/screener.html");
       await mount("paper-host", "/paper.html");
+      await mount("history-host", "/history.html");
       await mount("reports-host", "/reports.html");
     })();
   </script>
