@@ -14,6 +14,7 @@ DB_PATH = M.DATA / "screener_audit.db"
 _LOCK = threading.Lock()
 _LAST_SNAP_TS = 0.0
 _LAST_EOD_DATE = None
+_DAY_CACHE = {}
 
 
 def _conn():
@@ -113,6 +114,7 @@ def save_snapshot(signals, force=False, top10=None, near=None):
             )
             con.commit()
             _LAST_SNAP_TS = ts
+            _DAY_CACHE.pop(snap_date, None)
             if is_eod:
                 _LAST_EOD_DATE = snap_date
         finally:
@@ -186,6 +188,40 @@ def _bucket_stats(rows, match_fn):
 def evaluate_day(snap_date=None, upload_sb=False, cat="ALL", side="ALL", search=""):
     """Evaluate all signals logged on snap_date against that day's 5m bars and return EOD report."""
     today = pd.Timestamp.now(tz=M.IST).strftime("%Y-%m-%d")
+    cache_key = snap_date or "__LATEST__"
+    if not upload_sb:
+        cached = _DAY_CACHE.get(cache_key)
+        if cached and time.time() - cached[0] < 60:
+            target_date, all_rows, all_dates, snaps, sb_history, by_bucket = cached[1:]
+            q_s = search.strip().upper()
+            filtered = [
+                r for r in all_rows
+                if (cat == "ALL" or r.get("cat") == cat)
+                and (side == "ALL" or r.get("side") == side)
+                and (not q_s or q_s in str(r.get("sym", "")).upper())
+            ]
+            wins = sum(1 for r in filtered if r["status"] == "TARGET HIT")
+            losses = sum(1 for r in filtered if r["status"] == "STOP HIT")
+            pending = len(filtered) - wins - losses
+            closed = wins + losses
+            win_rate = round(wins / closed * 100, 1) if closed else None
+            c_cnt = sum(1 for r in filtered if r.get("prediction_correct") is True)
+            ic_cnt = sum(1 for r in filtered if r.get("prediction_correct") is False)
+            ea = round(c_cnt / (c_cnt + ic_cnt) * 100, 1) if (c_cnt + ic_cnt) else None
+            by_strat = {}
+            for r in filtered:
+                b = by_strat.setdefault(r["strategy"], {"strategy": r["strategy"], "total": 0, "wins": 0, "losses": 0})
+                b["total"] += 1
+                if r["status"] == "TARGET HIT": b["wins"] += 1
+                elif r["status"] == "STOP HIT": b["losses"] += 1
+            strat_list = sorted(by_strat.values(), key=lambda x: (x["wins"], -x["losses"]), reverse=True)[:15]
+            return {
+                "date": target_date, "dates": all_dates, "history": sb_history, "snapshots": snaps,
+                "total": len(filtered), "wins": wins, "losses": losses, "pending": pending,
+                "win_rate": win_rate, "correct": c_cnt, "incorrect": ic_cnt, "eod_accuracy": ea,
+                "by_bucket": by_bucket, "by_strategy": strat_list, "rows": filtered[:300],
+            }
+
     with _LOCK:
         con = _conn()
         try:
@@ -296,6 +332,8 @@ def evaluate_day(snap_date=None, upload_sb=False, cat="ALL", side="ALL", search=
         "breakout": _bucket_stats(all_rows, lambda r: r.get("cat") == "Breakout"),
         "near_breakout": _bucket_stats(all_rows, lambda r: r.get("cat") == "Near Breakout"),
     }
+    _DAY_CACHE[cache_key] = (time.time(), target_date, all_rows, all_dates, snaps, sb_history, by_bucket)
+    _DAY_CACHE[target_date] = (time.time(), target_date, all_rows, all_dates, snaps, sb_history, by_bucket)
 
     if upload_sb and all_rows:
         w_all = sum(1 for r in all_rows if r["status"] == "TARGET HIT")
