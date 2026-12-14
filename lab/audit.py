@@ -236,7 +236,7 @@ def evaluate_day(snap_date=None, upload_sb=False, cat="ALL", side="ALL", search=
                 (target_date,),
             ).fetchall()]
 
-            # Load 5m bars once per symbol for target_date
+            # Load 5m bars once per symbol for target_date as fast numpy arrays
             syms = sorted({r["sym"] for r in rows})
             day_bars = {}
             for sym in syms:
@@ -245,39 +245,47 @@ def evaluate_day(snap_date=None, upload_sb=False, cat="ALL", side="ALL", search=
                     idx = df5.index.tz_convert(M.IST) if df5.index.tz is not None else df5.index
                     mask = idx.strftime("%Y-%m-%d") == target_date
                     if mask.any():
-                        sub = df5[mask].copy()
-                        sub.index = idx[mask]
-                        day_bars[sym] = sub
+                        sub = df5[mask]
+                        day_bars[sym] = (
+                            idx[mask].strftime("%H:%M").tolist(),
+                            sub["high"].values.astype(float),
+                            sub["low"].values.astype(float),
+                            sub["close"].values.astype(float),
+                        )
 
             updates = []
             for r in rows:
-                df = day_bars.get(r["sym"])
-                if df is None or len(df) == 0:
+                bar_tup = day_bars.get(r["sym"])
+                if bar_tup is None:
                     continue
-                after = df[df.index.strftime("%H:%M") >= r["snap_time"]]
-                if len(after) == 0:
-                    after = df
-                eod_c = round(float(after["close"].iloc[-1]), 2)
+                t_list, hi_a, lo_a, cl_a = bar_tup
+                st_time = r["snap_time"]
+                start_i = 0
+                for idx_t, hhmm in enumerate(t_list):
+                    if hhmm >= st_time:
+                        start_i = idx_t
+                        break
+                eod_c = round(float(cl_a[-1]), 2)
                 status = "OPEN"
                 hit_time = None
                 exit_px = eod_c
                 tgt = float(r["target"])
                 stp = float(r["stop"])
                 if r["side"] == "BUY":
-                    for ts_idx, bar in after.iterrows():
-                        if tgt > 0 and float(bar["high"]) >= tgt:
-                            status, hit_time, exit_px = "TARGET HIT", ts_idx.strftime("%H:%M"), tgt
+                    for k in range(start_i, len(t_list)):
+                        if tgt > 0 and hi_a[k] >= tgt:
+                            status, hit_time, exit_px = "TARGET HIT", t_list[k], tgt
                             break
-                        if stp > 0 and float(bar["low"]) <= stp:
-                            status, hit_time, exit_px = "STOP HIT", ts_idx.strftime("%H:%M"), stp
+                        if stp > 0 and lo_a[k] <= stp:
+                            status, hit_time, exit_px = "STOP HIT", t_list[k], stp
                             break
                 else:
-                    for ts_idx, bar in after.iterrows():
-                        if tgt > 0 and float(bar["low"]) <= tgt:
-                            status, hit_time, exit_px = "TARGET HIT", ts_idx.strftime("%H:%M"), tgt
+                    for k in range(start_i, len(t_list)):
+                        if tgt > 0 and lo_a[k] <= tgt:
+                            status, hit_time, exit_px = "TARGET HIT", t_list[k], tgt
                             break
-                        if stp > 0 and float(bar["high"]) >= stp:
-                            status, hit_time, exit_px = "STOP HIT", ts_idx.strftime("%H:%M"), stp
+                        if stp > 0 and hi_a[k] >= stp:
+                            status, hit_time, exit_px = "STOP HIT", t_list[k], stp
                             break
 
                 r["status"] = status
