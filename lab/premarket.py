@@ -29,7 +29,14 @@ def _market_phase(now):
 
 def scan():
     now = pd.Timestamp.now(tz=M.IST)
-    fno_set = set(M.FNO) if hasattr(M, "FNO") else set()
+    try:
+        fno_list = M.fno_stocks() if hasattr(M, "fno_stocks") else []
+    except Exception:
+        fno_list = []
+    if not fno_list:
+        from . import screener as SC
+        fno_list = SC.BOOTSTRAP_FNO
+    fno_set = set(fno_list)
 
     # Gather best available live quotes (Angel One HUB + Smart Money snapshot)
     live_map = {}

@@ -1,7 +1,10 @@
 """Paper Trading engine, persistent trade log, live SL/Target monitor, and trading analysis report."""
 import json
+import os
 import threading
 import time
+import urllib.parse
+import urllib.request
 import uuid
 
 import pandas as pd
@@ -19,17 +22,64 @@ _STATE = {
 }
 
 
+def _sb_cfg():
+    url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    key = os.environ.get("SUPABASE_KEY", "").strip()
+    return (url, key) if (url and key) else (None, None)
+
+
+def _sb_load():
+    url, key = _sb_cfg()
+    if not url:
+        return None
+    try:
+        req = urllib.request.Request(
+            f"{url}/rest/v1/marketlab_store?key=eq.paper_trades&select=data",
+            headers={"apikey": key, "Authorization": f"Bearer {key}", "Accept": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            rows = json.loads(resp.read().decode("utf-8"))
+            if isinstance(rows, list) and rows and isinstance(rows[0].get("data"), dict):
+                return rows[0]["data"]
+    except Exception:
+        pass
+    return None
+
+
+def _sb_save(payload):
+    url, key = _sb_cfg()
+    if not url:
+        return
+    try:
+        body = json.dumps({"key": "paper_trades", "data": payload}).encode("utf-8")
+        req = urllib.request.Request(
+            f"{url}/rest/v1/marketlab_store?on_conflict=key",
+            data=body,
+            method="POST",
+            headers={
+                "apikey": key,
+                "Authorization": f"Bearer {key}",
+                "Content-Type": "application/json",
+                "Prefer": "resolution=merge-duplicates",
+            },
+        )
+        urllib.request.urlopen(req, timeout=10).read()
+    except Exception:
+        pass
+
+
 def _load():
-    if OUT.exists():
+    d = _sb_load()
+    if d is None and OUT.exists():
         try:
             d = json.loads(OUT.read_text(encoding="utf-8"))
-            if isinstance(d, dict):
-                with _LOCK:
-                    _STATE["trades"] = d.get("trades", [])
-                    if isinstance(d.get("settings"), dict):
-                        _STATE["settings"].update(d["settings"])
         except Exception:
-            pass
+            d = None
+    if isinstance(d, dict):
+        with _LOCK:
+            _STATE["trades"] = d.get("trades", [])
+            if isinstance(d.get("settings"), dict):
+                _STATE["settings"].update(d["settings"])
 
 
 def _save():
@@ -38,6 +88,7 @@ def _save():
         with _LOCK:
             payload = {"trades": _STATE["trades"], "settings": _STATE["settings"]}
         OUT.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        _sb_save(payload)
     except Exception:
         pass
 
