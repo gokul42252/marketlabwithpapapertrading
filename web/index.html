@@ -1,329 +1,833 @@
 <!doctype html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Market Lab</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
-<script>
-// Dark mode: remembered per browser; applied before the first paint so the page never flashes white.
-try { if (localStorage.getItem("ml-theme") === "dark") document.documentElement.classList.add("dark"); } catch (e) {}
-</script>
-<style>
-html,body{margin:0;background:#F1F4FD}
-.section{display:block}
-.divider{height:1px;background:#EAEBF1;margin:8px 22px 6px}
-#disc{background:#fff7e0;border-bottom:1px solid #f1d58a;color:#6b4e00;font:12px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;padding:7px 22px;text-align:center}
-#boot{font:13px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;color:#6b7487;padding:40px;text-align:center}
-/* Dark mode flips the whole page, charts included: invert the lightness, then turn the hues back,
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Market Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+  <script>
+    // Dark mode: remembered per browser; applied before the first paint so the page never flashes white.
+    try { if (localStorage.getItem("ml-theme") === "dark") document.documentElement.classList.add("dark"); } catch (e) { }
+  </script>
+  <style>
+    html,
+    body {
+      margin: 0;
+      background: #F1F4FD
+    }
+
+    .section {
+      display: block
+    }
+
+    .divider {
+      height: 1px;
+      background: #EAEBF1;
+      margin: 8px 22px 6px
+    }
+
+    #disc {
+      background: #fff7e0;
+      border-bottom: 1px solid #f1d58a;
+      color: #6b4e00;
+      font: 12px Inter, system-ui, sans-serif;
+      padding: 7px 22px;
+      text-align: center
+    }
+
+    #boot {
+      font: 13px Inter, system-ui, sans-serif;
+      color: #6b7487;
+      padding: 40px;
+      text-align: center
+    }
+
+    /* Dark mode flips the whole page, charts included: invert the lightness, then turn the hues back,
    so green stays green and red stays red. One rule covers every part and every chart. */
-html.dark{filter:invert(.92) hue-rotate(180deg)}
-.fab{position:fixed;bottom:16px;z-index:100;display:flex;align-items:center;gap:7px;font:600 12.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;
-  color:#141a26;background:#fff;border:1px solid #d9dee6;border-radius:22px;padding:8px 14px 8px 11px;cursor:pointer;
-  box-shadow:0 8px 24px -10px rgba(20,26,38,.45)}
-.fab:hover{border-color:#aab3c2}
-.fab svg{width:16px;height:16px}
-#theme{right:16px}
-/* Live prices source bar: always at the very top, both choices visible */
-#top{position:sticky;top:0;z-index:60}
-#src{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#ffffff;color:#253040;font:13px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;padding:9px 22px;border-bottom:1px solid #EAEBF1}
-#src .lbl{font:700 11px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#3F5BD9}
-#src .seg{display:flex;gap:8px;flex-wrap:wrap}
-#src .ch{display:flex;align-items:center;gap:9px;border:1.5px solid #DDDFE4;background:#F5F7FA;color:#425061;border-radius:10px;padding:7px 14px;cursor:pointer;font:600 13px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;text-align:left}
-#src .ch small{display:block;font-weight:500;font-size:11.5px;color:#717A89}
-#src .ch:hover{border-color:#C3CCF3;background:#F1F4FD}
-#src .ch svg{width:18px;height:18px;flex:none}
-#src .ch.on{background:#E8ECFC;border-color:#3F5BD9;color:#253040;box-shadow:0 0 0 3px rgba(63,91,217,.14)}
-#src .ch.on small{color:#425061}
-#src .ch.api{border-color:#C3CCF3;background:#F7F7FD}
-#src .bdg{font:700 10px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;letter-spacing:.08em;border-radius:5px;padding:2px 6px;margin-left:4px;vertical-align:1px}
-#src .bdg.g{background:#EAEBF1;color:#425061}
-#src .bdg.b{background:#008F75;color:#ffffff}
-#src .ch.api.on{background:#3F5BD9;border-color:#3F5BD9;color:#fff;box-shadow:0 0 0 3px rgba(63,91,217,.22)}
-#src .ch.api.on small{color:#E8ECFC}
-#src .tick{width:16px;height:16px;border-radius:50%;border:2px solid #A2A8B4;flex:none;display:grid;place-items:center}
-#src .ch.on .tick{border-color:currentColor}
-#src .ch.on .tick::after{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
-#src .st{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12.5px;color:#425061}
-#src .st i{width:9px;height:9px;border-radius:50%;background:#F9BA4D;display:inline-block}
-#src .st i.on{background:#008F75;box-shadow:0 0 0 4px rgba(0,143,117,.18)}
-#src .how{border:0;background:none;color:#3F5BD9;font:600 12.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;cursor:pointer;text-decoration:underline;padding:0}
-#nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#ffffff;padding:7px 22px;border-bottom:1px solid #EAEBF1}
-#nav .tab{border:1px solid transparent;background:transparent;color:#425061;font:600 12.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;padding:6px 13px;border-radius:8px;cursor:pointer}
-#nav .tab:hover{background:#F5F7FA;color:#253040}
-#nav .tab.on{background:#3F5BD9;color:#fff;border-color:#3F5BD9}
-#nav .nbdg{background:#008F75;color:#ffffff;font:700 10px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;padding:1px 6px;border-radius:10px;margin-left:5px}
-/* Live prices: choose the data source */
-#lpm{position:fixed;inset:0;z-index:200;display:none;align-items:flex-start;justify-content:center;background:rgba(15,20,30,.45);overflow:auto;padding:40px 16px}
-#lpm.on{display:flex}
-#lpm .box{width:min(980px,100%);background:#fff;border-radius:14px;box-shadow:0 30px 80px -30px rgba(0,0,0,.5);font:13px/1.5 Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;color:#141a26}
-#lpm .hd{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid #e6e9ef}
-#lpm .hd h2{margin:0;font:700 18px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;flex:1}
-#lpm .x{border:0;background:none;font-size:22px;line-height:1;color:#6b7487;cursor:pointer;padding:4px 8px}
-#lpm .now{padding:12px 22px;background:#f6f8fa;border-bottom:1px solid #e6e9ef;font-size:12.5px;color:#3d4657}
-#lpm .now b{color:#141a26}
-#lpm .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:18px 22px}
-@media (max-width:760px){#lpm .cols{grid-template-columns:1fr}}
-#lpm .opt{border:1.5px solid #DDDFE4;border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
-#lpm .opt.sel{border-color:#3F5BD9;box-shadow:0 0 0 3px rgba(63,91,217,.12)}
-#lpm .opt h3{margin:0;font:700 15px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;display:flex;align-items:center;gap:8px}
-#lpm .tag{font:700 10.5px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;letter-spacing:.04em;text-transform:uppercase;border-radius:5px;padding:2px 7px;background:#F1F4FD;color:#425061}
-#lpm .tag.g{background:#E0F2EE;color:#008F75}
-#lpm .tag.b{background:#E8ECFC;color:#3F5BD9}
-#lpm ul{margin:0;padding-left:18px}
-#lpm li{margin:3px 0}
-#lpm .k{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#6b7487;margin-top:4px}
-#lpm a{color:#1d4ed8}
-#lpm ol{margin:0;padding-left:20px}
-#lpm ol li{margin:5px 0}
-#lpm label{display:block;font-weight:600;font-size:12px;margin:8px 0 4px}
-#lpm input{width:100%;box-sizing:border-box;font:13px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;border:1px solid #cfd5df;border-radius:8px;padding:8px 10px}
-#lpm input:focus{outline:2px solid rgba(63,91,217,.25);border-color:#3F5BD9}
-#lpm .hint{font-size:11.5px;color:#717A89;margin-top:3px}
-#lpm .btn{font:600 13px Roboto,ui-sans-serif,system-ui,-apple-system,sans-serif;border-radius:8px;padding:9px 14px;cursor:pointer;border:1px solid #DDDFE4;background:#fff;color:#253040}
-#lpm .btn.p{background:#3F5BD9;border-color:#3F5BD9;color:#fff}
-#lpm .btn:disabled{opacity:.55;cursor:default}
-#lpm .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:6px}
-#lpm .msg{font-size:12.5px;border-radius:8px;padding:8px 10px;display:none}
-#lpm .msg.ok{display:block;background:#e7f6ec;color:#17603a}
-#lpm .msg.err{display:block;background:#fdecee;color:#9f1d2c}
-#lpm .safe{display:flex;gap:9px;background:#f6f8fa;border:1px solid #e6e9ef;border-radius:10px;padding:10px 12px;font-size:12px;color:#3d4657}
-#lpm .safe svg{flex:none;width:18px;height:18px;color:#17603a;margin-top:1px}
-#lpm details summary{cursor:pointer;font-weight:600}
-</style>
+    html.dark {
+      filter: invert(.92) hue-rotate(180deg)
+    }
+
+    .fab {
+      position: fixed;
+      bottom: 16px;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font: 600 12.5px Inter, system-ui, sans-serif;
+      color: #141a26;
+      background: #fff;
+      border: 1px solid #d9dee6;
+      border-radius: 22px;
+      padding: 8px 14px 8px 11px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px -10px rgba(20, 26, 38, .45)
+    }
+
+    .fab:hover {
+      border-color: #aab3c2
+    }
+
+    .fab svg {
+      width: 16px;
+      height: 16px
+    }
+
+    #theme {
+      right: 16px
+    }
+
+    /* Live prices source bar: always at the very top, both choices visible */
+    #top {
+      position: sticky;
+      top: 0;
+      z-index: 60
+    }
+
+    #src {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: #ffffff;
+      color: #253040;
+      font: 13px Inter, system-ui, sans-serif;
+      padding: 9px 22px;
+      border-bottom: 1px solid #EAEBF1
+    }
+
+    #src .lbl {
+      font: 700 11px Inter, system-ui, sans-serif;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: #3F5BD9
+    }
+
+    #src .seg {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap
+    }
+
+    #src .ch {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      border: 1.5px solid #DDDFE4;
+      background: #F5F7FA;
+      color: #425061;
+      border-radius: 10px;
+      padding: 7px 14px;
+      cursor: pointer;
+      font: 600 13px Inter, system-ui, sans-serif;
+      text-align: left
+    }
+
+    #src .ch small {
+      display: block;
+      font-weight: 500;
+      font-size: 11.5px;
+      color: #717A89
+    }
+
+    #src .ch:hover {
+      border-color: #C3CCF3;
+      background: #F1F4FD
+    }
+
+    #src .ch svg {
+      width: 18px;
+      height: 18px;
+      flex: none
+    }
+
+    #src .ch.on {
+      background: #E8ECFC;
+      border-color: #3F5BD9;
+      color: #253040;
+      box-shadow: 0 0 0 3px rgba(63, 91, 217, .14)
+    }
+
+    #src .ch.on small {
+      color: #425061
+    }
+
+    #src .ch.api {
+      border-color: #C3CCF3;
+      background: #F7F7FD
+    }
+
+    #src .bdg {
+      font: 700 10px Inter, system-ui, sans-serif;
+      letter-spacing: .08em;
+      border-radius: 5px;
+      padding: 2px 6px;
+      margin-left: 4px;
+      vertical-align: 1px
+    }
+
+    #src .bdg.g {
+      background: #EAEBF1;
+      color: #425061
+    }
+
+    #src .bdg.b {
+      background: #008F75;
+      color: #ffffff
+    }
+
+    #src .ch.api.on {
+      background: #3F5BD9;
+      border-color: #3F5BD9;
+      color: #fff;
+      box-shadow: 0 0 0 3px rgba(63, 91, 217, .22)
+    }
+
+    #src .ch.api.on small {
+      color: #E8ECFC
+    }
+
+    #src .tick {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid #A2A8B4;
+      flex: none;
+      display: grid;
+      place-items: center
+    }
+
+    #src .ch.on .tick {
+      border-color: currentColor
+    }
+
+    #src .ch.on .tick::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor
+    }
+
+    #src .st {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: #425061
+    }
+
+    #src .st i {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #F9BA4D;
+      display: inline-block
+    }
+
+    #src .st i.on {
+      background: #008F75;
+      box-shadow: 0 0 0 4px rgba(0, 143, 117, .18)
+    }
+
+    #src .how {
+      border: 0;
+      background: none;
+      color: #3F5BD9;
+      font: 600 12.5px Inter, system-ui, sans-serif;
+      cursor: pointer;
+      text-decoration: underline;
+      padding: 0
+    }
+
+    #nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: #ffffff;
+      padding: 7px 22px;
+      border-bottom: 1px solid #EAEBF1
+    }
+
+    #nav .tab {
+      border: 1px solid transparent;
+      background: transparent;
+      color: #425061;
+      font: 600 12.5px Inter, system-ui, sans-serif;
+      padding: 6px 13px;
+      border-radius: 8px;
+      cursor: pointer
+    }
+
+    #nav .tab:hover {
+      background: #F5F7FA;
+      color: #253040
+    }
+
+    #nav .tab.on {
+      background: #3F5BD9;
+      color: #fff;
+      border-color: #3F5BD9
+    }
+
+    #nav .nbdg {
+      background: #008F75;
+      color: #ffffff;
+      font: 700 10px Inter, system-ui, sans-serif;
+      padding: 1px 6px;
+      border-radius: 10px;
+      margin-left: 5px
+    }
+
+    /* Live prices: choose the data source */
+    #lpm {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      background: rgba(15, 20, 30, .45);
+      overflow: auto;
+      padding: 40px 16px
+    }
+
+    #lpm.on {
+      display: flex
+    }
+
+    #lpm .box {
+      width: min(980px, 100%);
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .5);
+      font: 13px/1.5 Inter, system-ui, sans-serif;
+      color: #141a26
+    }
+
+    #lpm .hd {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 22px;
+      border-bottom: 1px solid #e6e9ef
+    }
+
+    #lpm .hd h2 {
+      margin: 0;
+      font: 700 18px Inter, system-ui, sans-serif;
+      flex: 1
+    }
+
+    #lpm .x {
+      border: 0;
+      background: none;
+      font-size: 22px;
+      line-height: 1;
+      color: #6b7487;
+      cursor: pointer;
+      padding: 4px 8px
+    }
+
+    #lpm .now {
+      padding: 12px 22px;
+      background: #f6f8fa;
+      border-bottom: 1px solid #e6e9ef;
+      font-size: 12.5px;
+      color: #3d4657
+    }
+
+    #lpm .now b {
+      color: #141a26
+    }
+
+    #lpm .cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      padding: 18px 22px
+    }
+
+    @media (max-width:760px) {
+      #lpm .cols {
+        grid-template-columns: 1fr
+      }
+    }
+
+    #lpm .opt {
+      border: 1.5px solid #DDDFE4;
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px
+    }
+
+    #lpm .opt.sel {
+      border-color: #3F5BD9;
+      box-shadow: 0 0 0 3px rgba(63, 91, 217, .12)
+    }
+
+    #lpm .opt h3 {
+      margin: 0;
+      font: 700 15px Inter, system-ui, sans-serif;
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    #lpm .tag {
+      font: 700 10.5px Inter, system-ui, sans-serif;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      border-radius: 5px;
+      padding: 2px 7px;
+      background: #F1F4FD;
+      color: #425061
+    }
+
+    #lpm .tag.g {
+      background: #E0F2EE;
+      color: #008F75
+    }
+
+    #lpm .tag.b {
+      background: #E8ECFC;
+      color: #3F5BD9
+    }
+
+    #lpm ul {
+      margin: 0;
+      padding-left: 18px
+    }
+
+    #lpm li {
+      margin: 3px 0
+    }
+
+    #lpm .k {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      color: #6b7487;
+      margin-top: 4px
+    }
+
+    #lpm a {
+      color: #1d4ed8
+    }
+
+    #lpm ol {
+      margin: 0;
+      padding-left: 20px
+    }
+
+    #lpm ol li {
+      margin: 5px 0
+    }
+
+    #lpm label {
+      display: block;
+      font-weight: 600;
+      font-size: 12px;
+      margin: 8px 0 4px
+    }
+
+    #lpm input {
+      width: 100%;
+      box-sizing: border-box;
+      font: 13px "JetBrains Mono", monospace;
+      border: 1px solid #cfd5df;
+      border-radius: 8px;
+      padding: 8px 10px
+    }
+
+    #lpm input:focus {
+      outline: 2px solid rgba(63, 91, 217, .25);
+      border-color: #3F5BD9
+    }
+
+    #lpm .hint {
+      font-size: 11.5px;
+      color: #717A89;
+      margin-top: 3px
+    }
+
+    #lpm .btn {
+      font: 600 13px Inter, system-ui, sans-serif;
+      border-radius: 8px;
+      padding: 9px 14px;
+      cursor: pointer;
+      border: 1px solid #DDDFE4;
+      background: #fff;
+      color: #253040
+    }
+
+    #lpm .btn.p {
+      background: #3F5BD9;
+      border-color: #3F5BD9;
+      color: #fff
+    }
+
+    #lpm .btn:disabled {
+      opacity: .55;
+      cursor: default
+    }
+
+    #lpm .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: auto;
+      padding-top: 6px
+    }
+
+    #lpm .msg {
+      font-size: 12.5px;
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: none
+    }
+
+    #lpm .msg.ok {
+      display: block;
+      background: #e7f6ec;
+      color: #17603a
+    }
+
+    #lpm .msg.err {
+      display: block;
+      background: #fdecee;
+      color: #9f1d2c
+    }
+
+    #lpm .safe {
+      display: flex;
+      gap: 9px;
+      background: #f6f8fa;
+      border: 1px solid #e6e9ef;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #3d4657
+    }
+
+    #lpm .safe svg {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      color: #17603a;
+      margin-top: 1px
+    }
+
+    #lpm details summary {
+      cursor: pointer;
+      font-weight: 600
+    }
+  </style>
 </head>
+
 <body>
-<!-- Each part keeps its own styles and code inside its own shadow root, so the two never clash
+  <!-- Each part keeps its own styles and code inside its own shadow root, so the two never clash
      and more parts can be added below the same way. -->
-<button class="fab" id="theme" type="button" aria-label="Switch dark mode"></button>
-<div id="lpm" role="dialog" aria-modal="true" aria-labelledby="lpt">
- <div class="box">
-  <div class="hd"><h2 id="lpt">Live prices: where should they come from?</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
-  <div class="now" id="lpnow">Checking…</div>
-  <div class="cols">
-   <div class="opt" id="opt-free">
-    <h3>1. Free public data <span class="tag g">Default · no account</span></h3>
-    <div>Works the moment you install. Nothing to sign up for.</div>
-    <div class="k">Where the prices come from</div>
-    <ul>
-     <li><a href="https://finance.yahoo.com/quote/%5ENSEI/" target="_blank" rel="noopener">Yahoo Finance</a>: price charts and intraday candles for NSE stocks and indices</li>
-     <li><a href="https://www.nseindia.com/" target="_blank" rel="noopener">NSE India website</a>: quotes, index members, F&amp;O list, holidays and company filings</li>
-    </ul>
-    <div class="k">Good to know</div>
-    <ul>
-     <li>The dashboard fetches new prices every few seconds</li>
-     <li>Prices can be a few seconds to a minute or more behind the exchange</li>
-     <li>These public sites sometimes slow down or block heavy use</li>
-    </ul>
-    <div class="row"><button class="btn" id="use-free" type="button">Use free data</button></div>
-   </div>
-   <div class="opt" id="opt-angel">
-    <h3>2. Your own Angel One API <span class="tag b">Real-time</span></h3>
-    <div class="k">Benefits</div>
-    <ul>
-     <li><b>Tick-by-tick prices</b>, streamed from the exchange through Angel One and pushed to this page 4 times a second</li>
-     <li><b>About 500 stocks and 5 indices</b> (Nifty, Bank Nifty, Fin Nifty, Midcap Select, Sensex) on one connection</li>
-     <li>Smart Money, Sector Map and charts move the moment the price moves; today's 1-minute candles are built from real ticks</li>
-     <li>Does not depend on Yahoo or the NSE website, so no slowdowns or blocks</li>
-     <li>SmartAPI is free with an Angel One demat account. Market data only: this app never places orders</li>
-    </ul>
-    <details>
-     <summary>How to get your keys (5 minutes)</summary>
-     <ol>
-      <li>Log in at <a href="https://smartapi.angelone.in/" target="_blank" rel="noopener">smartapi.angelone.in</a> with your Angel One client code (sign up there once if asked).</li>
-      <li>Open <b>My Apps</b>, click <b>Create an App</b>, choose <b>Market Feeds API</b>, give it any name, put <code>https://127.0.0.1</code> as the redirect URL and save. Copy the <b>API key</b>.</li>
-      <li>Open <a href="https://smartapi.angelone.in/enable-totp" target="_blank" rel="noopener">smartapi.angelone.in/enable-totp</a>, enter your client code, MPIN and the OTP. Copy the <b>text key shown under the QR code</b>: that is your TOTP secret.</li>
-      <li>Paste the four values below and click <b>Test &amp; save</b>.</li>
-     </ol>
-    </details>
-    <form id="lpform" autocomplete="off">
-     <label for="k-api">API key</label><input id="k-api" name="api_key" type="password" autocomplete="new-password" spellcheck="false" placeholder="from My Apps on smartapi.angelone.in">
-     <label for="k-client">Client code</label><input id="k-client" name="client_code" type="password" autocomplete="new-password" spellcheck="false" placeholder="your Angel One login ID">
-     <label for="k-mpin">MPIN</label><input id="k-mpin" name="mpin" type="password" autocomplete="new-password" inputmode="numeric" placeholder="the 4-digit PIN you log in with">
-     <label for="k-totp">TOTP secret</label><input id="k-totp" name="totp_secret" type="password" autocomplete="new-password" spellcheck="false" placeholder="text key under the QR code">
-     <div class="hint">The keys are checked with a real Angel One login before anything is saved.</div>
-     <div class="msg" id="lpmsg" style="margin-top:10px"></div>
-     <div class="row"><button class="btn p" id="save-keys" type="submit">Test &amp; save</button><button class="btn" id="use-angel" type="button">Use my Angel One</button><button class="btn" id="forget" type="button">Remove my keys</button></div>
-    </form>
-    <div class="safe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-     <div>Your keys stay on <b>this computer only</b>, in <code>data/settings.json</code>. They are sent to one place: Angel One's own login server. This page never shows them again, and the <code>data</code> folder is never uploaded to GitHub.</div></div>
-   </div>
+  <button class="fab" id="theme" type="button" aria-label="Switch dark mode"></button>
+  <div id="lpm" role="dialog" aria-modal="true" aria-labelledby="lpt">
+    <div class="box">
+      <div class="hd">
+        <h2 id="lpt">Live prices: where should they come from?</h2><button class="x" type="button" data-close
+          aria-label="Close">×</button>
+      </div>
+      <div class="now" id="lpnow">Checking…</div>
+      <div class="cols">
+        <div class="opt" id="opt-free">
+          <h3>1. Free public data <span class="tag g">Default · no account</span></h3>
+          <div>Works the moment you install. Nothing to sign up for.</div>
+          <div class="k">Where the prices come from</div>
+          <ul>
+            <li><a href="https://finance.yahoo.com/quote/%5ENSEI/" target="_blank" rel="noopener">Yahoo Finance</a>:
+              price charts and intraday candles for NSE stocks and indices</li>
+            <li><a href="https://www.nseindia.com/" target="_blank" rel="noopener">NSE India website</a>: quotes, index
+              members, F&amp;O list, holidays and company filings</li>
+          </ul>
+          <div class="k">Good to know</div>
+          <ul>
+            <li>The dashboard fetches new prices every few seconds</li>
+            <li>Prices can be a few seconds to a minute or more behind the exchange</li>
+            <li>These public sites sometimes slow down or block heavy use</li>
+          </ul>
+          <div class="row"><button class="btn" id="use-free" type="button">Use free data</button></div>
+        </div>
+        <div class="opt" id="opt-angel">
+          <h3>2. Your own Angel One API <span class="tag b">Real-time</span></h3>
+          <div class="k">Benefits</div>
+          <ul>
+            <li><b>Tick-by-tick prices</b>, streamed from the exchange through Angel One and pushed to this page 4 times
+              a second</li>
+            <li><b>About 500 stocks and 5 indices</b> (Nifty, Bank Nifty, Fin Nifty, Midcap Select, Sensex) on one
+              connection</li>
+            <li>Smart Money, Sector Map and charts move the moment the price moves; today's 1-minute candles are built
+              from real ticks</li>
+            <li>Does not depend on Yahoo or the NSE website, so no slowdowns or blocks</li>
+            <li>SmartAPI is free with an Angel One demat account. Market data only: this app never places orders</li>
+          </ul>
+          <details>
+            <summary>How to get your keys (5 minutes)</summary>
+            <ol>
+              <li>Log in at <a href="https://smartapi.angelone.in/" target="_blank"
+                  rel="noopener">smartapi.angelone.in</a> with your Angel One client code (sign up there once if asked).
+              </li>
+              <li>Open <b>My Apps</b>, click <b>Create an App</b>, choose <b>Market Feeds API</b>, give it any name, put
+                <code>https://127.0.0.1</code> as the redirect URL and save. Copy the <b>API key</b>.
+              </li>
+              <li>Open <a href="https://smartapi.angelone.in/enable-totp" target="_blank"
+                  rel="noopener">smartapi.angelone.in/enable-totp</a>, enter your client code, MPIN and the OTP. Copy
+                the <b>text key shown under the QR code</b>: that is your TOTP secret.</li>
+              <li>Paste the four values below and click <b>Test &amp; save</b>.</li>
+            </ol>
+          </details>
+          <form id="lpform" autocomplete="off">
+            <label for="k-paste">Quick paste (all 4 lines in any order)</label>
+            <textarea id="k-paste" rows="2" spellcheck="false" placeholder="Paste TOTP secret, API key, MPIN, and Client code together to auto-fill…" style="width:100%;box-sizing:border-box;font:12px 'JetBrains Mono',monospace;border:1px dashed #93c5fd;border-radius:8px;padding:7px 9px;background:#f8fafc"></textarea>
+            <label for="k-api">API key</label><input id="k-api" name="api_key" type="password"
+              autocomplete="new-password" spellcheck="false" placeholder="from My Apps on smartapi.angelone.in">
+            <label for="k-client">Client code</label><input id="k-client" name="client_code" type="password"
+              autocomplete="new-password" spellcheck="false" placeholder="your Angel One login ID">
+            <label for="k-mpin">MPIN</label><input id="k-mpin" name="mpin" type="password" autocomplete="new-password"
+              inputmode="numeric" placeholder="the 4-digit PIN you log in with">
+            <label for="k-totp">TOTP secret</label><input id="k-totp" name="totp_secret" type="password"
+              autocomplete="new-password" spellcheck="false" placeholder="text key under the QR code">
+            <div class="hint">The keys are checked with a real Angel One login before anything is saved.</div>
+            <div class="msg" id="lpmsg" style="margin-top:10px"></div>
+            <div class="row"><button class="btn p" id="save-keys" type="submit">Test &amp; save</button><button
+                class="btn" id="use-angel" type="button">Use my Angel One</button><button class="btn" id="forget"
+                type="button">Remove my keys</button></div>
+          </form>
+          <div class="safe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+            <div>Your keys stay on <b>this computer only</b>, in <code>data/settings.json</code>. They are sent to one
+              place: Angel One's own login server. This page never shows them again, and the <code>data</code> folder is
+              never uploaded to GitHub.</div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
- </div>
-</div>
-<div id="top">
-<div id="src" role="group" aria-label="Where live prices come from">
- <span class="lbl">Live prices</span>
- <div class="seg">
-  <button class="ch" id="ch-free" type="button"><span class="tick"></span><span>Free data <span class="bdg g">DELAYED</span><small>Yahoo + NSE · delayed a few seconds to 1 min</small></span></button>
-  <button class="ch api" id="ch-api" type="button"><span class="tick"></span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span>Your own Angel One API <span class="bdg b">FASTER</span><small>real-time · tick-by-tick, 4 updates a second</small></span></button>
- </div>
- <span class="st"><i id="srcdot"></i><span id="srctxt">Free data</span> · <button class="how" id="srchow" type="button">How it works</button></span>
-</div>
-<div id="disc"><b>Educational software · not investment advice.</b> Everything on this page is computed on your own computer from public data (or your own Angel One feed, if you add it). Patterns and backtests are not recommendations. You are responsible for your own trades.</div>
-<nav id="nav" aria-label="Dashboard sections">
- <button class="tab on" data-view="all" type="button">All Views</button>
- <button class="tab" data-view="smart-host" type="button">Smart Money</button>
- <button class="tab" data-view="sector-host" type="button">Sector Map</button>
- <button class="tab" data-view="lab-host" type="button">Swing Lab</button>
- <button class="tab" data-view="screener-host" type="button">Screener <span class="nbdg">BUY / SELL</span></button>
- <button class="tab" data-view="paper-host" type="button">Paper Trading</button>
- <button class="tab" data-view="premarket-host" type="button">Pre-Market &amp; Gaps</button>
-</nav>
-</div>
-<div id="boot">Loading the dashboard…</div>
-<div class="section" id="smart-host"></div>
-<div class="divider"></div>
-<div class="section" id="sector-host"></div>
-<div class="divider"></div>
-<div class="section" id="lab-host"></div>
-<div class="divider"></div>
-<div class="section" id="screener-host"></div>
-<div class="divider"></div>
-<div class="section" id="paper-host"></div>
-<div class="divider"></div>
-<div class="section" id="premarket-host"></div>
-<script>
-async function mount(hostId, url) {
-  const html = await (await fetch(url, {cache: "no-store"})).text();
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  const host = document.getElementById(hostId), root = host.attachShadow({mode: "open"});
-  // the part's page styles were written for a whole page: :root and body become the part itself
-  const css = [...doc.querySelectorAll("style")].map(s => s.textContent).join("\n")
-    .replace(/:root/g, ":host").replace(/html,body\{/g, ":host{display:block;");
-  const code = [...doc.querySelectorAll("script:not([src])")].map(s => s.textContent);
-  doc.querySelectorAll("script").forEach(s => s.remove());
-  root.innerHTML = `<style>${css}</style>` + doc.body.innerHTML;
-  // its code looks things up in its own part only
-  const scoped = new Proxy(document, {get(t, p) {
-    if (p === "getElementById") return id => root.getElementById(id);
-    if (p === "querySelector") return s => root.querySelector(s);
-    if (p === "querySelectorAll") return s => root.querySelectorAll(s);
-    const v = t[p]; return typeof v === "function" ? v.bind(t) : v;
-  }});
-  code.forEach(c => new Function("document", c)(scoped));
-}
-// One real-time stream for the whole page: Angel One ticks (when that source is chosen), pushed by the server
-// every 250 ms (only what changed). Every part listens for the "rt" event; RT keeps the latest tick of each symbol.
-window.RT = {};
-(function stream() {
-  window.__MWS_RT = 1;
-  const es = new EventSource("/api/rt/stream");
-  es.onmessage = e => {
-    const d = JSON.parse(e.data), out = {};
-    for (const [k, v] of Object.entries(d)) { const t = {ltp: v[0], open: v[1], high: v[2], low: v[3], prev: v[4], vol: v[5], t: v[6]}; RT[k] = t; out[k] = t; }
-    window.dispatchEvent(new CustomEvent("rt", {detail: out}));
-  };
-  es.onerror = () => { es.close(); setTimeout(stream, 3000); };
-})();
-(function theme() {
-  const b = document.getElementById("theme"), root = document.documentElement;
-  const moon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
-  const sun = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
-  const draw = () => { const d = root.classList.contains("dark"); b.innerHTML = d ? sun + "Light mode" : moon + "Dark mode"; };
-  b.addEventListener("click", () => {
-    root.classList.toggle("dark");
-    try { localStorage.setItem("ml-theme", root.classList.contains("dark") ? "dark" : "light"); } catch (e) {}
-    draw();
-  });
-  draw();
-})();
-// ---------- Live prices: free public data or your own Angel One SmartAPI keys ----------
-(function livePrices() {
-  const $ = id => document.getElementById(id), m = $("lpm");
-  const post = async (url, body) => {
-    const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json", "X-Requested-With": "marketlab"}, body: JSON.stringify(body || {})});
-    let d = {}; try { d = await r.json(); } catch (e) {}
-    if (!r.ok || d.ok === false) throw new Error(d.error || ("HTTP " + r.status));
-    return d;
-  };
-  const say = (t, ok) => { const e = $("lpmsg"); e.className = "msg " + (ok ? "ok" : "err"); e.textContent = t; };
-  let S = null;
-  function draw(s) {
-    S = s;
-    const angel = s.mode === "angel", live = angel && s.state === "live";
-    $("opt-free").classList.toggle("sel", !angel);
-    $("opt-angel").classList.toggle("sel", angel);
-    $("ch-free").classList.toggle("on", !angel);
-    $("ch-api").classList.toggle("on", angel);
-    $("srcdot").className = live ? "on" : "";
-    $("srctxt").textContent = angel ? (live ? `Real-time from your Angel One account · ${s.subscribed.toLocaleString("en-IN")} symbols` : (s.state === "error" ? "Angel One not connected, using free data" : "Connecting to Angel One…")) : "Using free data (delayed)";
-    let now;
-    if (!angel) now = `Now using: <b>free public data</b> (Yahoo Finance and the NSE website).` + (s.has_keys ? " Your Angel One keys are saved but switched off." : "");
-    else if (live) now = `Now using: <b>your Angel One account</b>, real-time · ${s.subscribed.toLocaleString("en-IN")} symbols · ${s.ticks.toLocaleString("en-IN")} ticks received`;
-    else if (s.state === "error") now = `Using your Angel One account, but it is not connected: <b>${(s.error || "").replace(/[<>&]/g, "")}</b>. It retries on its own; free data is used meanwhile.`;
-    else if (s.state === "library missing") now = `A library is missing: close the dashboard, run install.bat (Windows) or install.sh (Mac) again, then start it.`;
-    else now = `Connecting to your Angel One account…`;
-    $("lpnow").innerHTML = now;
-    $("use-free").disabled = !angel;
-    $("use-angel").style.display = s.has_keys && !angel ? "" : "none";
-    $("forget").style.display = s.has_keys ? "" : "none";
-    $("save-keys").textContent = s.has_keys ? "Test & save new keys" : "Test & save";
-  }
-  async function refresh() { try { draw(await (await fetch("/api/rt/status", {cache: "no-store"})).json()); } catch (e) {} }
-  const open = () => { m.classList.add("on"); refresh(); };
-  $("srchow").addEventListener("click", open);
-  $("ch-free").addEventListener("click", async () => {
-    if (S && S.mode === "free") return open();
-    try { draw(await post("/api/rt/mode", {mode: "free"})); } catch (e) { open(); say(e.message, false); }
-  });
-  $("ch-api").addEventListener("click", async () => {
-    if (S && S.has_keys && S.mode !== "angel") { try { draw(await post("/api/rt/mode", {mode: "angel"})); return; } catch (e) {} }
-    open();
-    if (!S || !S.has_keys) setTimeout(() => document.getElementById("k-api").focus(), 50);
-  });
-  m.addEventListener("click", e => { if (e.target === m || e.target.hasAttribute("data-close")) m.classList.remove("on"); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape") m.classList.remove("on"); });
-  $("lpform").addEventListener("submit", async e => {
-    e.preventDefault();
-    const f = e.target, b = $("save-keys");
-    const keys = {api_key: f.api_key.value, client_code: f.client_code.value, mpin: f.mpin.value, totp_secret: f.totp_secret.value};
-    b.disabled = true; say("Checking your keys with Angel One…", true);
-    try {
-      draw(await post("/api/rt/keys", keys));
-      f.reset();
-      say("Saved. Angel One accepted your keys; real-time prices start in a few seconds.", true);
-    } catch (err) { say(err.message, false); }
-    b.disabled = false;
-  });
-  $("use-free").addEventListener("click", async () => { try { draw(await post("/api/rt/mode", {mode: "free"})); say("Switched to free public data.", true); } catch (e) { say(e.message, false); } });
-  $("use-angel").addEventListener("click", async () => { try { draw(await post("/api/rt/mode", {mode: "angel"})); say("Switched to your Angel One account.", true); } catch (e) { say(e.message, false); } });
-  $("forget").addEventListener("click", async () => {
-    try { draw(await post("/api/rt/forget")); say("Your keys were deleted from this computer. Using free data.", true); } catch (e) { say(e.message, false); }
-  });
-  refresh();
-  setInterval(() => { if (m.classList.contains("on") || (S && S.mode === "angel" && S.state !== "live")) refresh(); }, 3000);
-  setInterval(refresh, 30000);
-})();
-(function navMenu() {
-  const nav = document.getElementById("nav");
-  const hosts = ["smart-host", "sector-host", "lab-host", "screener-host", "paper-host", "premarket-host"];
-  window.switchView = v => {
-    nav.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.view === v));
-    hosts.forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.style.display = (v === "all" || v === id) ? "block" : "none";
-    });
-    document.querySelectorAll(".divider").forEach(d => d.style.display = v === "all" ? "block" : "none");
-  };
-  nav.addEventListener("click", e => {
-    const b = e.target.closest("[data-view]");
-    if (!b) return;
-    window.switchView(b.dataset.view);
-    window.scrollTo({top: 0, behavior: "smooth"});
-  });
-})();
-(async () => {
-  await mount("smart-host", "/smart.html");
-  document.getElementById("boot").remove();
-  await mount("sector-host", "/sector.html");
-  await mount("lab-host", "/lab.html");
-  await mount("screener-host", "/screener.html");
-  await mount("paper-host", "/paper.html");
-  await mount("premarket-host", "/premarket.html");
-})();
-</script>
+  <div id="top">
+    <div id="src" role="group" aria-label="Where live prices come from">
+      <span class="lbl">Live prices</span>
+      <div class="seg">
+        <button class="ch" id="ch-free" type="button"><span class="tick"></span><span>Free data <span
+              class="bdg g">DELAYED</span><small>Yahoo + NSE · delayed a few seconds to 1 min</small></span></button>
+        <button class="ch api" id="ch-api" type="button"><span class="tick"></span><svg viewBox="0 0 24 24"
+            fill="currentColor">
+            <path d="M13 2 4 14h7l-1 8 9-12h-7z" />
+          </svg><span>Your own Angel One API <span class="bdg b">FASTER</span><small>real-time · tick-by-tick, 4 updates
+              a second</small></span></button>
+      </div>
+      <span class="st"><i id="srcdot"></i><span id="srctxt">Free data</span> · <button class="how" id="srchow"
+          type="button">How it works</button></span>
+    </div>
+    <div id="disc"><b>Educational software · not investment advice.</b> Everything on this page is computed on your own
+      computer from public data (or your own Angel One feed, if you add it). Patterns and backtests are not
+      recommendations. You are responsible for your own trades.</div>
+    <nav id="nav" aria-label="Dashboard sections">
+      <button class="tab on" data-view="all" type="button">All Views</button>
+      <button class="tab" data-view="smart-host" type="button">Smart Money</button>
+      <button class="tab" data-view="sector-host" type="button">Sector Map</button>
+      <button class="tab" data-view="lab-host" type="button">Swing Lab</button>
+      <button class="tab" data-view="screener-host" type="button">Screener <span class="nbdg">BUY / SELL</span></button>
+      <button class="tab" data-view="paper-host" type="button">Paper Trading</button>
+    </nav>
+  </div>
+  <div id="boot">Loading the dashboard…</div>
+  <div class="section" id="smart-host"></div>
+  <div class="divider"></div>
+  <div class="section" id="sector-host"></div>
+  <div class="divider"></div>
+  <div class="section" id="lab-host"></div>
+  <div class="divider"></div>
+  <div class="section" id="screener-host"></div>
+  <div class="divider"></div>
+  <div class="section" id="paper-host"></div>
+  <script>
+    async function mount(hostId, url) {
+      const html = await (await fetch(url, { cache: "no-store" })).text();
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const host = document.getElementById(hostId), root = host.attachShadow({ mode: "open" });
+      // the part's page styles were written for a whole page: :root and body become the part itself
+      const css = [...doc.querySelectorAll("style")].map(s => s.textContent).join("\n")
+        .replace(/:root/g, ":host").replace(/html,body\{/g, ":host{display:block;");
+      const code = [...doc.querySelectorAll("script:not([src])")].map(s => s.textContent);
+      doc.querySelectorAll("script").forEach(s => s.remove());
+      root.innerHTML = `<style>${css}</style>` + doc.body.innerHTML;
+      // its code looks things up in its own part only
+      const scoped = new Proxy(document, {
+        get(t, p) {
+          if (p === "getElementById") return id => root.getElementById(id);
+          if (p === "querySelector") return s => root.querySelector(s);
+          if (p === "querySelectorAll") return s => root.querySelectorAll(s);
+          const v = t[p]; return typeof v === "function" ? v.bind(t) : v;
+        }
+      });
+      code.forEach(c => new Function("document", c)(scoped));
+    }
+    // One real-time stream for the whole page: Angel One ticks (when that source is chosen), pushed by the server
+    // every 250 ms (only what changed). Every part listens for the "rt" event; RT keeps the latest tick of each symbol.
+    window.RT = {};
+    (function stream() {
+      window.__MWS_RT = 1;
+      const es = new EventSource("/api/rt/stream");
+      es.onmessage = e => {
+        const d = JSON.parse(e.data), out = {};
+        for (const [k, v] of Object.entries(d)) { const t = { ltp: v[0], open: v[1], high: v[2], low: v[3], prev: v[4], vol: v[5], t: v[6] }; RT[k] = t; out[k] = t; }
+        window.dispatchEvent(new CustomEvent("rt", { detail: out }));
+      };
+      es.onerror = () => { es.close(); setTimeout(stream, 3000); };
+    })();
+    (function theme() {
+      const b = document.getElementById("theme"), root = document.documentElement;
+      const moon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+      const sun = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+      const draw = () => { const d = root.classList.contains("dark"); b.innerHTML = d ? sun + "Light mode" : moon + "Dark mode"; };
+      b.addEventListener("click", () => {
+        root.classList.toggle("dark");
+        try { localStorage.setItem("ml-theme", root.classList.contains("dark") ? "dark" : "light"); } catch (e) { }
+        draw();
+      });
+      draw();
+    })();
+    // ---------- Live prices: free public data or your own Angel One SmartAPI keys ----------
+    (function livePrices() {
+      const $ = id => document.getElementById(id), m = $("lpm");
+      const post = async (url, body) => {
+        const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "marketlab" }, body: JSON.stringify(body || {}) });
+        let d = {}; try { d = await r.json(); } catch (e) { }
+        if (!r.ok || d.ok === false) throw new Error(d.error || ("HTTP " + r.status));
+        return d;
+      };
+      const say = (t, ok) => { const e = $("lpmsg"); e.className = "msg " + (ok ? "ok" : "err"); e.textContent = t; };
+      let S = null;
+      function draw(s) {
+        S = s;
+        const angel = s.mode === "angel", live = angel && s.state === "live";
+        $("opt-free").classList.toggle("sel", !angel);
+        $("opt-angel").classList.toggle("sel", angel);
+        $("ch-free").classList.toggle("on", !angel);
+        $("ch-api").classList.toggle("on", angel);
+        $("srcdot").className = live ? "on" : "";
+        $("srctxt").textContent = angel ? (live ? `Real-time from your Angel One account · ${s.subscribed.toLocaleString("en-IN")} symbols` : (s.state === "error" ? "Angel One not connected, using free data" : "Connecting to Angel One…")) : "Using free data (delayed)";
+        let now;
+        if (!angel) now = `Now using: <b>free public data</b> (Yahoo Finance and the NSE website).` + (s.has_keys ? " Your Angel One keys are saved but switched off." : "");
+        else if (live) now = `Now using: <b>your Angel One account</b>, real-time · ${s.subscribed.toLocaleString("en-IN")} symbols · ${s.ticks.toLocaleString("en-IN")} ticks received`;
+        else if (s.state === "error") now = `Using your Angel One account, but it is not connected: <b>${(s.error || "").replace(/[<>&]/g, "")}</b>. It retries on its own; free data is used meanwhile.`;
+        else if (s.state === "library missing") now = `A library is missing: close the dashboard, run install.bat (Windows) or install.sh (Mac) again, then start it.`;
+        else now = `Connecting to your Angel One account…`;
+        $("lpnow").innerHTML = now;
+        $("use-free").disabled = !angel;
+        $("use-angel").style.display = s.has_keys && !angel ? "" : "none";
+        $("forget").style.display = s.has_keys ? "" : "none";
+        $("save-keys").textContent = s.has_keys ? "Test & save new keys" : "Test & save";
+      }
+      async function refresh() { try { draw(await (await fetch("/api/rt/status", { cache: "no-store" })).json()); } catch (e) { } }
+      const open = () => { m.classList.add("on"); refresh(); };
+      $("srchow").addEventListener("click", open);
+      $("ch-free").addEventListener("click", async () => {
+        if (S && S.mode === "free") return open();
+        try { draw(await post("/api/rt/mode", { mode: "free" })); } catch (e) { open(); say(e.message, false); }
+      });
+      $("ch-api").addEventListener("click", async () => {
+        if (S && S.has_keys && S.mode !== "angel") { try { draw(await post("/api/rt/mode", { mode: "angel" })); return; } catch (e) { } }
+        open();
+        if (!S || !S.has_keys) setTimeout(() => document.getElementById("k-api").focus(), 50);
+      });
+      m.addEventListener("click", e => { if (e.target === m || e.target.hasAttribute("data-close")) m.classList.remove("on"); });
+      document.addEventListener("keydown", e => { if (e.key === "Escape") m.classList.remove("on"); });
+      function autoFillAngel(raw) {
+        const parts = String(raw || "").trim().split(/[\s,]+/).filter(Boolean);
+        if (parts.length < 2) return false;
+        let api = "", client = "", mpin = "", totp = "";
+        for (const tok of parts) {
+          if (/^\d{4}$/.test(tok)) mpin = tok;
+          else if (/^[A-Z2-7=]{16,}$/.test(tok)) totp = tok;
+          else if (/^[A-Z]{1,5}\d{4,10}$/.test(tok)) client = tok;
+          else if (!api) api = tok;
+        }
+        if (api) $("k-api").value = api;
+        if (client) $("k-client").value = client;
+        if (mpin) $("k-mpin").value = mpin;
+        if (totp) $("k-totp").value = totp;
+        say("Auto-filled fields from paste. Click Test & save.", true);
+        return true;
+      }
+      $("k-paste").addEventListener("input", e => { autoFillAngel(e.target.value); });
+      $("k-api").addEventListener("paste", e => {
+        const txt = (e.clipboardData || window.clipboardData)?.getData("text") || "";
+        if (txt.trim().split(/[\s,]+/).filter(Boolean).length >= 2) {
+          e.preventDefault();
+          autoFillAngel(txt);
+        }
+      });
+      $("lpform").addEventListener("submit", async e => {
+        e.preventDefault();
+        const f = e.target, b = $("save-keys");
+        const keys = { api_key: f.api_key.value, client_code: f.client_code.value, mpin: f.mpin.value, totp_secret: f.totp_secret.value };
+        b.disabled = true; say("Checking your keys with Angel One…", true);
+        try {
+          draw(await post("/api/rt/keys", keys));
+          f.reset();
+          say("Saved. Angel One accepted your keys; real-time prices start in a few seconds.", true);
+        } catch (err) { say(err.message, false); }
+        b.disabled = false;
+      });
+      $("use-free").addEventListener("click", async () => { try { draw(await post("/api/rt/mode", { mode: "free" })); say("Switched to free public data.", true); } catch (e) { say(e.message, false); } });
+      $("use-angel").addEventListener("click", async () => { try { draw(await post("/api/rt/mode", { mode: "angel" })); say("Switched to your Angel One account.", true); } catch (e) { say(e.message, false); } });
+      $("forget").addEventListener("click", async () => {
+        try { draw(await post("/api/rt/forget")); say("Your keys were deleted from this computer. Using free data.", true); } catch (e) { say(e.message, false); }
+      });
+      refresh();
+      setInterval(() => { if (m.classList.contains("on") || (S && S.mode === "angel" && S.state !== "live")) refresh(); }, 3000);
+      setInterval(refresh, 30000);
+    })();
+    (function navMenu() {
+      const nav = document.getElementById("nav");
+      const hosts = ["smart-host", "sector-host", "lab-host", "screener-host", "paper-host"];
+      window.switchView = v => {
+        nav.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.view === v));
+        hosts.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.style.display = (v === "all" || v === id) ? "block" : "none";
+        });
+        document.querySelectorAll(".divider").forEach(d => d.style.display = v === "all" ? "block" : "none");
+      };
+      nav.addEventListener("click", e => {
+        const b = e.target.closest("[data-view]");
+        if (!b) return;
+        window.switchView(b.dataset.view);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    })();
+    (async () => {
+      await mount("smart-host", "/smart.html");
+      document.getElementById("boot").remove();
+      await mount("sector-host", "/sector.html");
+      await mount("lab-host", "/lab.html");
+      await mount("screener-host", "/screener.html");
+      await mount("paper-host", "/paper.html");
+    })();
+  </script>
 </body>
+
 </html>
